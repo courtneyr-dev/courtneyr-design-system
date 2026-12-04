@@ -69,6 +69,26 @@ async function checkComposition(context, url, id, base, stories) {
   await page.close();
 }
 
+async function reportLabelNodes(page, source, nodes) {
+  if (!HOSTED) return;
+  for (const { target, html } of nodes) {
+    const evidence = { source, target, html: html.slice(0, 800) };
+    if (target.length === 1 && typeof target[0] === 'string') {
+      const control = page.locator(target[0]);
+      if (await control.count() === 1) {
+        const rendered = await control.evaluate((element) => ({
+          text: element.innerText ?? '',
+          labels: Array.from(element.labels ?? [], (label) => label.innerText),
+        }));
+        evidence.text = rendered.text;
+        evidence.labels = rendered.labels;
+        evidence.aria = await control.ariaSnapshot({ depth: 1, timeout: 3000 });
+      }
+    }
+    console.log(`label-review ${JSON.stringify(evidence)}`);
+  }
+}
+
 async function checkAxe(context, id, base, stories) {
   let clean = 0;
   const skips = new Set();
@@ -96,6 +116,7 @@ async function checkAxe(context, id, base, stories) {
         .analyze();
       for (const { id: rule, nodes } of incomplete) {
         incompleteRules.set(rule, (incompleteRules.get(rule) ?? 0) + nodes.length);
+        if (rule === 'label-content-name-mismatch') await reportLabelNodes(page, { catalog: id, story: story.id, scheme }, nodes);
       }
       await page.close();
 
@@ -131,7 +152,6 @@ async function checkStorybookUi(context, url, refIds) {
       for (const button of await page.locator(`[data-ref-id="${id}"] [data-action="expand-all"]`).all()) await button.click();
     }
     const { violations, incomplete } = await new AxeBuilder({ page }).exclude('iframe').withTags(WCAG_TAGS).analyze();
-    await page.close();
     for (const v of violations) {
       for (const node of v.nodes) {
         const target = node.target.join(' ');
@@ -141,7 +161,9 @@ async function checkStorybookUi(context, url, refIds) {
     }
     for (const { id, nodes } of incomplete) {
       console.log(`review axe ${scheme.padEnd(5)} Storybook UI: ${id} (${nodes.length} nodes)`);
+      if (id === 'label-content-name-mismatch') await reportLabelNodes(page, { catalog: 'manager', scheme }, nodes);
     }
+    await page.close();
   }
   console.log(`${findings ? 'FAIL' : 'pass'}  axe Storybook UI: host page with every ref expanded, ${SCHEMES.length} color schemes, ${findings} violations`);
 }
