@@ -114,13 +114,13 @@ addons.register('courtneyr/composed-navigation', (api) => {
   });
 
   const update = () => {
+    repairZoomLabel();
     const tree = document.getElementById(explorerId);
     if (!tree) return;
     repairSidebar(tree, originalControls);
     showRecoveryLinks(tree, Object.values(api.getRefs()));
 
     const preview = document.getElementById(previewId);
-    repairZoomLabel();
     if (preview && !preview.hasAttribute('tabindex')) {
       preview.tabIndex = -1;
       preview.setAttribute('role', 'group');
