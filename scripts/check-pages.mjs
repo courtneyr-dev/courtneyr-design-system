@@ -259,20 +259,24 @@ async function checkDeployment() {
 }
 
 async function checkCutoutPaint(context, base, stories) {
-  const selected = stories.filter(({ id }) =>
-    id === 'patterns-sections--field-notes' || id.startsWith('pages-kind-archive-read--'));
-  assert.equal(selected.length, 7, 'Expected Field Notes and six Read archive variants');
+  const selected = [
+    'patterns-sections--field-notes',
+    ...['desktop', 'desktop-dark', 'desktop-system', 'phone', 'phone-dark', 'phone-system']
+      .map((variant) => `pages-kind-archive-read--${variant}`),
+  ];
+  const available = new Set(stories.map(({ id }) => id));
+  for (const id of selected) assert.ok(available.has(id), `Missing served story ${id}`);
   const page = await context.newPage();
   for (const scheme of SCHEMES) {
     await page.emulateMedia({ colorScheme: scheme });
-    for (const story of selected) {
-      await page.goto(`${base}iframe.html?id=${story.id}&viewMode=story`);
-      await page.waitForFunction(settled, story.id);
+    for (const id of selected) {
+      await page.goto(`${base}iframe.html?id=${id}&viewMode=story`);
+      await page.waitForFunction(settled, id);
       const { phase, errorDisplay } = await page.evaluate(outcome);
-      assert.ok(phase === 'finished' && !errorDisplay, `${story.id} must render`);
+      assert.ok(phase === 'finished' && !errorDisplay, `${id} must render`);
       await page.evaluate(() => document.fonts.ready);
       const tiles = await page.locator('.cr-cutout__tile').all();
-      assert.ok(tiles.length > 0, `${story.id} must render cutout tiles`);
+      assert.ok(tiles.length > 0, `${id} must render cutout tiles`);
       for (const tile of tiles) {
         await tile.scrollIntoViewIfNeeded();
         const { clip, foreground, text, style } = await tile.evaluate((element) => {
@@ -334,8 +338,8 @@ async function checkCutoutPaint(context, base, stories) {
           }
           return { glyphPixels, touchesCrop, minimum };
         }, { original: painted.toString('base64'), hidden: background.toString('base64'), ink: foreground, width: clip.width, height: clip.height });
-        console.log(`cutout-paint ${JSON.stringify({ story: story.id, scheme, text, foreground, stable, ...proof })}`);
-        if (!stable || !proof.glyphPixels || proof.touchesCrop || proof.minimum < 4.5) fail(`${story.id} ${scheme}: cutout ${JSON.stringify(text)} needs review`);
+        console.log(`cutout-paint ${JSON.stringify({ story: id, scheme, text, foreground, stable, ...proof })}`);
+        if (!stable || !proof.glyphPixels || proof.touchesCrop || proof.minimum < 4.5) fail(`${id} ${scheme}: cutout ${JSON.stringify(text)} needs review`);
       }
     }
   }
