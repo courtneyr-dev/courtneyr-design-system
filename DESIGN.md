@@ -9,7 +9,7 @@ description: >
 colors:
   # ---- Spec idioms (primary / secondary / tertiary / accent / neutral) ----
   primary: "#241c4a" # Russian Violet — main ink, headings, nav
-  secondary: "#126782" # Cerulean — links, muted ink, callout bg
+  secondary: "#126783" # Cerulean — links, muted ink, callout bg
   tertiary: "#fb8500" # UT Orange — primary CTA, marker bar, sparkles
   accent: "#ffb703" # Selective Yellow — highlighter, focus ring
   neutral: "#fbfaf5" # Printer Ivory — page surface (light)
