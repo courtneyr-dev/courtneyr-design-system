@@ -136,10 +136,10 @@ jobs:
           tar -xf "$RUNNER_TEMP/reviewed-pages/artifact.tar" -C dist
       - name: Install locked browser test dependencies
         run: npm ci --ignore-scripts --no-audit --no-fund
-      - name: Measure glyph paint on the Field Notes and Read cutout headings
+      - name: Compare the original and widened Field Notes paper edge
         env:
           CUTOUT_PAINT_EVIDENCE_DIR: ${{ runner.temp }}/cutout-paint
-        run: node scripts/check-pages.mjs --hosted --review-cutout
+        run: node scripts/check-pages.mjs --hosted --review-cutout-edge
       - name: Preserve glyph crops and masks
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -16,6 +16,7 @@ const HOSTED = process.argv.includes('--hosted');
 const REVIEW_INCOMPLETE = process.argv.includes('--review-incomplete');
 const REVIEW_CONTRAST = process.argv.includes('--review-contrast');
 const REVIEW_CUTOUT = process.argv.includes('--review-cutout');
+const REVIEW_CUTOUT_EDGE = process.argv.includes('--review-cutout-edge');
 const PUBLIC_URL = 'https://storybook.courtneyr.dev';
 const SCHEMES = ['light', 'dark'];
 
@@ -260,7 +261,7 @@ async function checkDeployment() {
 }
 
 async function checkCutoutPaint(context, base, stories) {
-  const selected = [
+  const selected = REVIEW_CUTOUT_EDGE ? ['patterns-sections--field-notes'] : [
     'patterns-sections--field-notes',
     ...['desktop', 'desktop-dark', 'desktop-system', 'phone', 'phone-dark', 'phone-system']
       .map((variant) => `pages-kind-archive-read--${variant}`),
@@ -279,7 +280,16 @@ async function checkCutoutPaint(context, base, stories) {
       await page.evaluate(() => document.fonts.ready);
       const tiles = await page.locator('.cr-cutout__tile').all();
       assert.ok(tiles.length > 0, `${id} must render cutout tiles`);
-      for (const [index, tile] of tiles.entries()) {
+      const captures = tiles.map((tile, index) => ({ index, tile, variant: 'original' }));
+      if (REVIEW_CUTOUT_EDGE) {
+        assert.equal(await tiles[7]?.textContent(), 't', 'The Field Notes edge control must target the diagnosed letter');
+        captures.splice(0, captures.length, captures[7], { ...captures[7], variant: 'wider-paper' });
+        await page.addStyleTag({
+          content: '[data-cr-cutout-edge-control] > .cr-cutout__paper::before { transform: scaleX(1.12); }',
+        });
+      }
+      for (const { index, tile, variant } of captures) {
+        if (variant === 'wider-paper') await tile.evaluate((el) => el.setAttribute('data-cr-cutout-edge-control', ''));
         await tile.scrollIntoViewIfNeeded();
         const { clip, foreground, text, style } = await tile.evaluate((element) => {
           const bounds = element.getBoundingClientRect();
@@ -387,9 +397,9 @@ async function checkCutoutPaint(context, base, stories) {
           height: clip.height,
           saveMask: Boolean(evidence),
         });
-        const result = { story: id, scheme, text, foreground, ...proof };
+        const result = { story: id, scheme, text, variant, foreground, ...proof };
         if (evidence) {
-          const folder = join(evidence, id, scheme, String(index).padStart(2, '0'));
+          const folder = join(evidence, id, scheme, String(index).padStart(2, '0'), variant);
           await mkdir(folder, { recursive: true });
           await Promise.all([
             ...Object.entries(images).map(([name, png]) => writeFile(join(folder, `${name}.png`), png)),
@@ -405,7 +415,7 @@ async function checkCutoutPaint(context, base, stories) {
   await page.close();
 }
 
-if ((REVIEW_INCOMPLETE || REVIEW_CONTRAST || REVIEW_CUTOUT) && !HOSTED) throw new Error('Review modes require --hosted');
+if ((REVIEW_INCOMPLETE || REVIEW_CONTRAST || REVIEW_CUTOUT || REVIEW_CUTOUT_EDGE) && !HOSTED) throw new Error('Review modes require --hosted');
 if (HOSTED) await checkDeployment();
 const { server, url } = HOSTED ? { url: PUBLIC_URL } : await serve(DIST, '/courtneyr-design-system');
 const browser = await chromium.launch({ channel: 'chrome' });
@@ -416,7 +426,7 @@ try {
   const refs = await page.evaluate(() => window.REFS ?? {});
   await page.close();
 
-  if (REVIEW_CUTOUT) {
+  if (REVIEW_CUTOUT || REVIEW_CUTOUT_EDGE) {
     assert.ok(refs.site, 'Missing served child catalog');
     const base = new URL(`${refs.site.url}/`, `${url}/`).href;
     await checkCutoutPaint(context, base, await storiesIn(base));
