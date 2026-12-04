@@ -29,7 +29,7 @@ colors:
 
   # ---- Palette extensions referenced by components ----
   sky-blue: "#8ecae6" # accent-block-1 bg, button-secondary text
-  blue-green: "#219ebc" # post-type: link
+  blue-green: "#219ebc" # post types: image, gallery, status
   periwinkle: "#bcb5e3" # accent-block-2 bg, dark-mode ink-muted
   glaucous: "#647baf" # background only — fails AA as small text
   prussian-blue: "#023047" # = on-tertiary alias, callout-note bg
@@ -221,14 +221,8 @@ components:
     padding: 12px 24px
 
   # ---------- Chips (post-type taxonomy) ----------
-  # v2.1 — chip background is IVORY (was masking tape in v2.0). The cream-tape
-  # vocabulary is preserved for eyebrows + callout labels but not chips, because
-  # too few palette colors passed AA on tape. On ivory, 6 palette accents pass:
-  # russian-violet, cerulean, prussian-blue, blue-green, glaucous, plus black.
-  # 18 post types map to these 6 accents in 6 thematic groups; the icon shape
-  # carries per-type identification within a group.
-  # All chip defaults: russian-violet text on ivory (15:1 AAA).
-  # Per-type modifiers add a 4px left border in the post-type color.
+  # The light-mode chip uses Russian Violet on printer ivory (15.00:1).
+  # Its visible label identifies the type. The 4px edge adds decoration.
   chip:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.on-tape}" # russian-violet — 15:1 on ivory
@@ -556,11 +550,13 @@ Most-used dark-mode pairings, all measured at the dark surface stack:
 | Sky blue links on photocopier black                         | Inline link    | 9.7:1 AAA  |
 | Periwinkle muted ink on photocopier black                   | Meta, captions | 9.1:1 AAA  |
 | Selective yellow on `#4a3f1c` (tape)                        | Tape ink       | 7.0:1 AAA  |
-| Russian violet on selective yellow (longform solid chip)    | Chip text      | 8.5:1 AAA  |
+| Russian Violet on printer ivory (Blog solid chip)          | Chip text      | 15.00:1 AAA |
+| Russian Violet on `#9b8fc7` (Quote solid chip)               | Chip text      | 5.33:1 AA   |
 | Russian violet on sky blue (shares solid chip)              | Chip text      | 9.3:1 AAA  |
 | Russian violet on periwinkle (events solid chip)            | Chip text      | 7.9:1 AAA  |
 | Russian violet on white (impact solid chip)                 | Chip text      | 15.0:1 AAA |
-| Prussian blue on blue-green (media solid chip — both modes) | Chip text      | 4.9:1 AA   |
+
+Use bordered Image and Gallery chips. The existing solid pair, Prussian Blue on Blue-Green, measures 4.41:1.
 
 ### What is intentionally not theme-aware
 

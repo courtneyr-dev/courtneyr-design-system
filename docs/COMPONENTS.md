@@ -239,7 +239,7 @@ Alias for `.cr-button--primary`. Use either; mockups use `.cr-cta` for the prima
 
 Post-type taxonomy chip — masking-tape style. Yellow-cream background, slightly rotated, soft shadow. Adjacent chips alternate rotation direction so a row of three reads as hand-applied.
 
-The IndieWeb post-type taxonomy is preserved from v1.x: each post type maps to a token color (`--cr-type-{type}`). The post-type color is carried as a **4px left border accent** — text always stays russian-violet on tape (12.47:1, AAA at small sizes).
+The IndieWeb post-type taxonomy is preserved from v1.x: each post type maps to a token color (`--cr-type-{type}`). The 4px edge is decorative. The visible label identifies the type. The default chip uses Russian Violet on printer ivory in light mode (15.00:1).
 
 Per-type modifiers (left-border accent color):
 - `.cr-chip--blog`     · `📰` blog posts

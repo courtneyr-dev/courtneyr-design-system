@@ -50,9 +50,7 @@
   --cr-black:           #000000;
 
   /* v2.1 — extended palette for the 18-type post taxonomy.
-     Each new token was chosen to pass 3:1 against masking tape #f3e5b8
-     (WCAG 1.4.11 non-text contrast for the chip's left-border accent).
-     A few also pass 4.5:1 against tape for use as inline text/icon color.
+     The ratios below describe these palette swatches on masking tape.
 
      Color           Hex      vs tape   notes
      ──────────────  ───────  ────────  ────────────────────────────────
@@ -400,10 +398,7 @@
       rgba(255, 255, 255, 0.018) 3px
     );
 
-    /* v2.1 — post-type accents in dark mode.
-       Each maps to a brighter variant of its light-mode color so the
-       4px chip edge stays visible against dark tape (#4a3f1c).
-       Every value below verified ≥3:1 vs dark tape. */
+    /* Dark-mode accents decorate the edge. The label identifies the type. */
     --cr-type-blog:     var(--cr-printer-ivory);     /*  1 blog */
     --cr-type-aside:    #a8b9d4;                      /*  2 aside (brighter glaucous) */
     --cr-type-image:    var(--cr-blue-green);         /*  3 image (works on both) */
@@ -484,10 +479,7 @@
       rgba(255, 255, 255, 0.018) 3px
     );
 
-    /* v2.1 — post-type accents in dark mode.
-       Each maps to a brighter variant of its light-mode color so the
-       4px chip edge stays visible against dark tape (#4a3f1c).
-       Every value below verified ≥3:1 vs dark tape. */
+    /* Dark-mode accents decorate the edge. The label identifies the type. */
     --cr-type-blog:     var(--cr-printer-ivory);     /*  1 blog */
     --cr-type-aside:    #a8b9d4;                      /*  2 aside (brighter glaucous) */
     --cr-type-image:    var(--cr-blue-green);         /*  3 image (works on both) */
