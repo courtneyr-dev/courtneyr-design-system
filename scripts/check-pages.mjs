@@ -1,4 +1,5 @@
-import { existsSync } from 'node:fs';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { AxeBuilder } from '@axe-core/playwright';
@@ -10,6 +11,8 @@ import { checkManagerNavigation } from './lib/composed-a11y.mjs';
 import { serve } from './lib/static-storybook.mjs';
 
 const DIST = fileURLToPath(new URL('../dist', import.meta.url));
+const HOSTED = process.argv.includes('--hosted');
+const PUBLIC_URL = 'https://storybook.courtneyr.dev';
 const SCHEMES = ['light', 'dark'];
 
 let failures = 0;
@@ -34,7 +37,10 @@ const outcome = () => {
 async function storiesIn(base) {
   const response = await fetch(new URL('index.json', base));
   if (!response.ok) throw new Error(`${base}index.json returned ${response.status}`);
-  return Object.values((await response.json()).entries).filter((entry) => entry.type === 'story');
+  const stories = Object.values((await response.json()).entries).filter((entry) => entry.type === 'story');
+  assert.ok(stories.length > 0, `${base} has no stories`);
+  assert.equal(new Set(stories.map(({ id }) => id)).size, stories.length, `${base} contains duplicate story IDs`);
+  return stories;
 }
 
 async function checkComposition(context, url, id, base, stories) {
@@ -66,6 +72,7 @@ async function checkComposition(context, url, id, base, stories) {
 async function checkAxe(context, id, base, stories) {
   let clean = 0;
   const skips = new Set();
+  const incompleteRules = new Map();
   for (const scheme of SCHEMES) {
     for (const story of stories) {
       const page = await context.newPage();
@@ -82,11 +89,14 @@ async function checkAxe(context, id, base, stories) {
         : { phase: 'unfinished after 30 s' };
       for (const rule of skippedRules) skips.add(`${story.id} ${rule}`);
       await page.evaluate(() => document.fonts.ready);
-      const { violations } = await new AxeBuilder({ page })
+      const { violations, incomplete } = await new AxeBuilder({ page })
         .include('#storybook-root')
         .withTags(WCAG_TAGS)
         .disableRules(skippedRules)
         .analyze();
+      for (const { id: rule, nodes } of incomplete) {
+        incompleteRules.set(rule, (incompleteRules.get(rule) ?? 0) + nodes.length);
+      }
       await page.close();
 
       const problems = [
@@ -99,6 +109,9 @@ async function checkAxe(context, id, base, stories) {
       if (problems.length === 0) clean += 1;
       else fail(`axe ${scheme.padEnd(5)} ${id}: ${story.id}\n        ${problems.join('\n        ')}`);
     }
+  }
+  for (const [rule, nodes] of incompleteRules) {
+    console.log(`review axe ${id}: ${rule} (${nodes} nodes across both schemes)`);
   }
   for (const key of skips) console.log(`skip  axe ${id}: ${key}, declared in the story's parameters.a11y.config.rules`);
   const renders = stories.length * SCHEMES.length;
@@ -143,7 +156,30 @@ async function checkLinks(url, roots) {
 
 if (!existsSync(join(DIST, 'index.html'))) throw new Error('dist/index.html is missing. Run `npm run build:pages` first.');
 
-const { server, url } = await serve(DIST, '/courtneyr-design-system');
+async function checkDeployment() {
+  for (const alias of ['http://storybook.courtneyr.dev/', 'https://courtneyr-dev.github.io/courtneyr-design-system/']) {
+    const response = await fetch(alias);
+    assert.ok(response.ok, `${alias} returned ${response.status}`);
+    assert.equal(response.url, `${PUBLIC_URL}/`);
+    await response.body.cancel();
+    console.log(`pass  ${alias} resolves to ${response.url}`);
+  }
+
+  const roots = ['', ...composed.filter(({ build }) => build).map(({ path }) => path.slice(1))];
+  for (const root of roots) {
+    for (const file of ['index.json', 'index.html', 'iframe.html']) {
+      const target = `${PUBLIC_URL}/${root}${file}`;
+      const response = await fetch(target, { redirect: 'error' });
+      assert.ok(response.ok, `${target} returned ${response.status}`);
+      const deployed = Buffer.from(await response.arrayBuffer());
+      assert.ok(deployed.equals(readFileSync(join(DIST, root, file))), `${target} differs from the final deployment artifact`);
+      console.log(`pass  ${target} matches the final deployment artifact (${deployed.length} bytes)`);
+    }
+  }
+}
+
+if (HOSTED) await checkDeployment();
+const { server, url } = HOSTED ? { url: PUBLIC_URL } : await serve(DIST, '/courtneyr-design-system');
 const browser = await chromium.launch({ channel: 'chrome' });
 try {
   const context = await browser.newContext({ viewport: { width: 1280, height: 4000 } });
@@ -152,11 +188,25 @@ try {
   const refs = await page.evaluate(() => window.REFS ?? {});
   await page.close();
 
+  if (HOSTED) {
+    assert.deepEqual(Object.keys(refs).sort(), composed.filter(({ planned }) => !planned).map(({ id }) => id).sort());
+    await checkAxe(context, 'hub', `${url}/`, await storiesIn(`${url}/`));
+  }
+
   for (const [id, ref] of Object.entries(refs)) {
     const base = new URL(`${ref.url}/`, `${url}/`).href;
     const stories = await storiesIn(base);
     await checkComposition(context, url, id, base, stories);
-    if (base.startsWith(url)) await checkAxe(context, id, base, stories);
+    if (HOSTED) {
+      const entry = composed.find((catalog) => catalog.id === id);
+      const expected = new URL(entry.build ? entry.path.slice(1) : entry.url, `${url}/`).href;
+      assert.equal(base, expected);
+      const response = await fetch(base, { redirect: 'error' });
+      assert.ok(response.ok, `${base} returned ${response.status}`);
+      await response.body.cancel();
+      console.log(`pass  ${base} serves ${stories.length} stories over HTTPS`);
+    }
+    if (HOSTED || base.startsWith(url)) await checkAxe(context, id, base, stories);
     else console.log(`note  axe ${id}: served from ${base}, so its own repo's checks cover it`);
   }
 
@@ -182,7 +232,7 @@ try {
   await checkLinks(url, ['/', ...composed.filter((entry) => entry.build).map((entry) => entry.path)]);
 } finally {
   await browser.close();
-  server.close();
+  server?.close();
 }
 
 console.log(`\n${failures} failures`);

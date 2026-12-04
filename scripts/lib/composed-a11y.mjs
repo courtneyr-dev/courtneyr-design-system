@@ -69,7 +69,7 @@ export async function checkManagerNavigation(context, url, colorScheme) {
 
   const outages = [];
   const catalogPaths = [
-    '/courtneyr-design-system/site/',
+    new URL('site/', url).pathname,
     '/post-formats-for-block-themes/storybook/',
     '/post-kinds-for-indieweb/storybook/',
     '/outpost/storybook/',

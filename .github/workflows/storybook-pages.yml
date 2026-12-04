@@ -15,6 +15,7 @@ concurrency:
 
 jobs:
   canon:
+    if: github.ref != 'refs/heads/test/hosted-storybook-verification'
     name: Canonical token drift
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -104,3 +105,37 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  hosted:
+    name: Verify the published Storybook catalogs
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/test/hosted-storybook-verification'
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: Verify the final main deployment and download its artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PAGES_RUN: '47317746978'
+          PAGES_COMMIT: b6103e971f2c204b42b067bb5f818b971e103cd1
+        run: |
+          timeout 15m gh run watch "$PAGES_RUN" --interval 30 --exit-status
+          gh run view "$PAGES_RUN" --json headSha,conclusion,jobs | jq -e --arg sha "$PAGES_COMMIT" '
+            .headSha == $sha and .conclusion == "success" and
+            any(.jobs[]; .name == "Deploy to GitHub Pages" and .conclusion == "success")'
+          gh run download "$PAGES_RUN" --name github-pages --dir "$RUNNER_TEMP/reviewed-pages"
+          mkdir dist
+          tar -xf "$RUNNER_TEMP/reviewed-pages/artifact.tar" -C dist
+      - name: Install locked browser test dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Check public renders, accessibility, keyboard navigation and links
+        run: node scripts/check-pages.mjs --hosted
