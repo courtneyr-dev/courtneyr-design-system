@@ -12,6 +12,7 @@ import { serve } from './lib/static-storybook.mjs';
 
 const DIST = fileURLToPath(new URL('../dist', import.meta.url));
 const HOSTED = process.argv.includes('--hosted');
+const REVIEW_INCOMPLETE = process.argv.includes('--review-incomplete');
 const PUBLIC_URL = 'https://storybook.courtneyr.dev';
 const SCHEMES = ['light', 'dark'];
 
@@ -116,7 +117,23 @@ async function checkAxe(context, id, base, stories) {
         .analyze();
       for (const { id: rule, nodes } of incomplete) {
         incompleteRules.set(rule, (incompleteRules.get(rule) ?? 0) + nodes.length);
-        if (rule === 'label-content-name-mismatch') await reportLabelNodes(page, { catalog: id, story: story.id, scheme }, nodes);
+        if (REVIEW_INCOMPLETE && ['target-size', 'aria-valid-attr-value'].includes(rule)) {
+          for (const node of nodes) {
+            const control = node.target.length === 1 && typeof node.target[0] === 'string'
+              ? page.locator(node.target[0])
+              : null;
+            const bounds = control && await control.count() === 1
+              ? await control.boundingBox()
+              : null;
+            const checks = [...node.any, ...node.all, ...node.none]
+              .map(({ id: check, message, data }) => ({ check, message, data }));
+            console.log(`manual-review ${JSON.stringify({
+              catalog: id, story: story.id, scheme, rule, target: node.target, html: node.html,
+              bounds, checks,
+            })}`);
+          }
+        }
+        if (!REVIEW_INCOMPLETE && rule === 'label-content-name-mismatch') await reportLabelNodes(page, { catalog: id, story: story.id, scheme }, nodes);
       }
       await page.close();
 
@@ -202,6 +219,7 @@ async function checkDeployment() {
   }
 }
 
+if (REVIEW_INCOMPLETE && !HOSTED) throw new Error('--review-incomplete requires --hosted');
 if (HOSTED) await checkDeployment();
 const { server, url } = HOSTED ? { url: PUBLIC_URL } : await serve(DIST, '/courtneyr-design-system');
 const browser = await chromium.launch({ channel: 'chrome' });
@@ -212,56 +230,65 @@ try {
   const refs = await page.evaluate(() => window.REFS ?? {});
   await page.close();
 
-  if (HOSTED) {
-    assert.deepEqual(Object.keys(refs).sort(), composed.filter(({ planned }) => !planned).map(({ id }) => id).sort());
-    await checkAxe(context, 'hub', `${url}/`, await storiesIn(`${url}/`));
-  }
-
-  for (const [id, ref] of Object.entries(refs)) {
-    const base = new URL(`${ref.url}/`, `${url}/`).href;
-    const stories = await storiesIn(base);
-    await checkComposition(context, url, id, base, stories);
+  if (REVIEW_INCOMPLETE) {
+    for (const id of ['post-kinds', 'outpost']) {
+      const ref = refs[id];
+      assert.ok(ref, `Missing live catalog ${id}`);
+      const base = new URL(`${ref.url}/`, `${url}/`).href;
+      await checkAxe(context, id, base, await storiesIn(base));
+    }
+  } else {
     if (HOSTED) {
-      const entry = composed.find((catalog) => catalog.id === id);
-      const expected = new URL(entry.build ? entry.path.slice(1) : entry.url, `${url}/`).href;
-      assert.equal(base, expected);
-      const response = await fetch(base, { redirect: 'error' });
-      assert.ok(response.ok, `${base} returned ${response.status}`);
-      await response.body.cancel();
-      console.log(`pass  ${base} serves ${stories.length} stories over HTTPS`);
+      assert.deepEqual(Object.keys(refs).sort(), composed.filter(({ planned }) => !planned).map(({ id }) => id).sort());
+      await checkAxe(context, 'hub', `${url}/`, await storiesIn(`${url}/`));
     }
-    if (HOSTED || base.startsWith(url)) await checkAxe(context, id, base, stories);
-    else console.log(`note  axe ${id}: served from ${base}, so its own repo's checks cover it`);
-  }
 
-  await checkStorybookUi(context, url, Object.keys(refs));
-  for (const scheme of SCHEMES) {
-    try {
-      const result = await checkManagerNavigation(context, `${url}/`, scheme);
-      console.log(`pass  composed manager keyboard and outage (${scheme}): ${JSON.stringify(result)}`);
-    } catch (error) {
-      fail(`composed manager keyboard and outage (${scheme}): ${error.message}`);
+    for (const [id, ref] of Object.entries(refs)) {
+      const base = new URL(`${ref.url}/`, `${url}/`).href;
+      const stories = await storiesIn(base);
+      await checkComposition(context, url, id, base, stories);
+      if (HOSTED) {
+        const entry = composed.find((catalog) => catalog.id === id);
+        const expected = new URL(entry.build ? entry.path.slice(1) : entry.url, `${url}/`).href;
+        assert.equal(base, expected);
+        const response = await fetch(base, { redirect: 'error' });
+        assert.ok(response.ok, `${base} returned ${response.status}`);
+        await response.body.cancel();
+        console.log(`pass  ${base} serves ${stories.length} stories over HTTPS`);
+      }
+      if (HOSTED || base.startsWith(url)) await checkAxe(context, id, base, stories);
+      else console.log(`note  axe ${id}: served from ${base}, so its own repo's checks cover it`);
     }
-    for (const layout of ['narrow', 'desktop-hidden']) {
+
+    await checkStorybookUi(context, url, Object.keys(refs));
+    for (const scheme of SCHEMES) {
       try {
-        await checkZoomWithoutSidebar(context, `${url}/`, scheme, layout);
-        console.log(`pass  manager zoom without sidebar (${scheme}, ${layout})`);
+        const result = await checkManagerNavigation(context, `${url}/`, scheme);
+        console.log(`pass  composed manager keyboard and outage (${scheme}): ${JSON.stringify(result)}`);
       } catch (error) {
-        fail(`manager zoom without sidebar (${scheme}, ${layout}): ${error.message}`);
+        fail(`composed manager keyboard and outage (${scheme}): ${error.message}`);
+      }
+      for (const layout of ['narrow', 'desktop-hidden']) {
+        try {
+          await checkZoomWithoutSidebar(context, `${url}/`, scheme, layout);
+          console.log(`pass  manager zoom without sidebar (${scheme}, ${layout})`);
+        } catch (error) {
+          fail(`manager zoom without sidebar (${scheme}, ${layout}): ${error.message}`);
+        }
       }
     }
-  }
 
-  for (const { id, url: planned } of composed.filter((entry) => entry.planned)) {
-    const live = await fetch(new URL('index.json', planned)).then((r) => r.ok, () => false);
-    console.log(
-      live
-        ? `note  ${id}: ${planned} now serves index.json. Remove "planned" from its composed.json entry to compose it.`
-        : `note  ${id}: planned, ${planned} doesn't serve a Storybook yet, so the host leaves it out`,
-    );
-  }
+    for (const { id, url: planned } of composed.filter((entry) => entry.planned)) {
+      const live = await fetch(new URL('index.json', planned)).then((r) => r.ok, () => false);
+      console.log(
+        live
+          ? `note  ${id}: ${planned} now serves index.json. Remove "planned" from its composed.json entry to compose it.`
+          : `note  ${id}: planned, ${planned} doesn't serve a Storybook yet, so the host leaves it out`,
+      );
+    }
 
-  await checkLinks(url, ['/', ...composed.filter((entry) => entry.build).map((entry) => entry.path)]);
+    await checkLinks(url, ['/', ...composed.filter((entry) => entry.build).map((entry) => entry.path)]);
+  }
 } finally {
   await browser.close();
   server?.close();

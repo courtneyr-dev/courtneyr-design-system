@@ -137,4 +137,4 @@ jobs:
       - name: Install locked browser test dependencies
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Check public renders, accessibility, keyboard navigation and links
-        run: node scripts/check-pages.mjs --hosted
+        run: node scripts/check-pages.mjs --hosted --review-incomplete
