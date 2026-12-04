@@ -108,7 +108,7 @@ jobs:
 
   hosted:
     name: Verify the published Storybook catalogs
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/test/hosted-storybook-verification'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/test/hosted-storybook-outpost-signout'
     runs-on: ubuntu-latest
     timeout-minutes: 55
     permissions:
