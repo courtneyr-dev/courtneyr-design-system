@@ -1,3 +1,4 @@
+import checkedSite from '../.pages-work/checked-site-tokens.json';
 import siteTheme from '../.pages-work/theme-tokens-and-variations.json';
 import tokensCss from '../.pages-work/site-tokens.css?raw';
 import { colorTokens } from './lib/foundations.js';
@@ -15,7 +16,7 @@ export const Palette = {
     const presets = siteTheme.tokens.settings.color.palette
       .map(({ slug, name, color }) => [
         '<li>',
-        '<span class="fd-swatch" style="background: ' + escapeHtml(color) + '" aria-hidden="true"></span>',
+        '<span class="fd-swatch" style="background: ' + escapeHtml(checkedSite.values['colors.' + slug] ?? color) + '" aria-hidden="true"></span>',
         '<span>' + escapeHtml(name) + '</span>',
         '<code>' + escapeHtml(slug) + '</code>',
         '<span>' + escapeHtml(color) + '</span>',
