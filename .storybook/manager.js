@@ -38,6 +38,17 @@ function repairSidebar(tree, originalControls) {
   }
 }
 
+function repairZoomLabel() {
+  const button = document.querySelector(
+    '[data-testid="sb-preview-toolbar"] button[role="switch"][aria-haspopup="dialog"]:is([aria-label="Change zoom level"], [aria-label$="% zoom, change zoom level"])',
+  );
+  const percent = button?.textContent.trim();
+  if (!/^\d+%$/.test(percent ?? '')) return;
+
+  const label = `${percent} zoom, change zoom level`;
+  if (button.getAttribute('aria-label') !== label) button.setAttribute('aria-label', label);
+}
+
 function createRecoveryLinks() {
   const nav = document.createElement('nav');
   nav.setAttribute('aria-label', 'Storybook catalogs');
@@ -109,6 +120,7 @@ addons.register('courtneyr/composed-navigation', (api) => {
     showRecoveryLinks(tree, Object.values(api.getRefs()));
 
     const preview = document.getElementById(previewId);
+    repairZoomLabel();
     if (preview && !preview.hasAttribute('tabindex')) {
       preview.tabIndex = -1;
       preview.setAttribute('role', 'group');
@@ -132,6 +144,7 @@ addons.register('courtneyr/composed-navigation', (api) => {
   new MutationObserver(update).observe(document.getElementById('root'), {
     childList: true,
     subtree: true,
+    characterData: true,
     attributes: true,
     attributeFilter: ['aria-label', 'aria-expanded', 'aria-controls', 'data-selected'],
   });
