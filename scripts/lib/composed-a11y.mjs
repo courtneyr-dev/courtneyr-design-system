@@ -12,6 +12,14 @@ export async function checkManagerNavigation(context, url, colorScheme) {
   try {
     await page.emulateMedia({ colorScheme });
     await page.goto(home);
+    const zoom = page.locator('button[role="switch"][aria-haspopup="dialog"]').filter({ hasText: /^100%$/ });
+    await zoom.waitFor();
+    assert.equal(await zoom.getAttribute('aria-label'), '100% zoom, change zoom level');
+    await zoom.press('ArrowUp');
+    await page.getByRole('switch', { name: '101% zoom, change zoom level', exact: true }).waitFor({ timeout: 5000 });
+    await page.keyboard.press('ArrowDown');
+    await page.getByRole('switch', { name: '100% zoom, change zoom level', exact: true }).waitFor({ timeout: 5000 });
+
     const refButton = page.getByRole('button', { name: 'Post Kinds for IndieWeb', exact: true });
     await refButton.waitFor();
     await page.waitForFunction(() =>
