@@ -374,20 +374,13 @@
 
 
 /* ============ Chips (post-type taxonomy) ============
-   Masking-tape style: yellow-cream base, slight rotation, soft shadow.
-   Post-type color is carried as a 4px left border accent (NOT as text color),
-   so text stays russian-violet on tape — 12.47:1, passes AAA at small sizes.
-
-   v2.1: 18 post-type variants (was 9). Every accent verified ≥3:1 against
-   tape (WCAG 1.4.11). Where two types share a color family — blog (russian-
-   violet) vs quote (russian-violet-soft), aside (glaucous) vs chat (glaucous-
-   light) vs reply (glaucous-dark) — the icon does the disambiguation.
+   Slight rotation and a soft shadow. The visible label identifies the type.
+   The 4px left edge uses its accent for decoration.
 
    Variants:
-     .cr-chip                  default — tape bg + russian-violet text + transparent border
+     .cr-chip                  default — theme surface and label ink with a transparent edge
      .cr-chip--{type}          adds a 4px left border in the post-type color
-     .cr-chip--solid           post-type color fills the chip; text adapts for AA
-                                (a few types do NOT support --solid — see below)
+     .cr-chip--solid           post-type color fills supported chips
 
    Removed in v2.0.1: .cr-chip--outline (failed AA for warm/light post-types).
 */
@@ -430,92 +423,55 @@
 .cr-chip--event    { border-left-color: var(--cr-type-event); }
 .cr-chip--review   { border-left-color: var(--cr-type-review); }
 
-/* Solid: post-type color fills the chip; text color adapts for AA contrast.
-
-   Types that do NOT support --solid (their accent fails AA against both
-   ivory text and russian-violet text — the default tape variant covers them):
-     • aside     — glaucous           (4.02:1 ivory, 3.73:1 violet)
-     • image     — sky-blue           (1.62:1 violet — far too low)
-     • gallery   — periwinkle         (2.78:1 violet)
-     • status    — blue-green         (3.36:1 violet)
-     • chat      — glaucous-light     (3.72:1 violet)
-     • repost    — cerulean-light     (3.49:1 violet)
-     • light-orange-dark (book)       (4.13:1 violet — borderline, kept default-only)
-     • sage      — sage               (3.57:1 violet)
-*/
-.cr-chip--solid {
+/* Aside, chat, status, speaking and book use the bordered treatment. */
+.cr-chip--solid:not(.cr-chip--aside, .cr-chip--chat, .cr-chip--status, .cr-chip--speaking, .cr-chip--book) {
   background: var(--cr-ink);                       /* russian-violet → ivory in dark */
   color: var(--cr-ink-inverse);                    /* ivory → russian-violet in dark — auto-flips */
   border-left-color: transparent;                  /* solid is a filled block; no edge accent */
 }
-/* Solid variants — grouped by post-type accent (v2.1).
-   Three small-group types (aside, chat, status — all glaucous) intentionally
-   have NO solid variant: glaucous fails AA against both light and dark text.
-   Backgrounds use --cr-type-* tokens so they auto-flip in dark mode (e.g.
-   russian-violet → selective-yellow for longform). The dark-mode @media block
-   below flips the text colors correspondingly. */
+/* Use the bordered Image and Gallery chips for small text. */
+.cr-chip--blog.cr-chip--solid   { background: var(--cr-type-blog);  color: var(--cr-printer-ivory); }
+.cr-chip--quote.cr-chip--solid  { background: var(--cr-type-quote); color: var(--cr-printer-ivory); }
+.cr-chip--video.cr-chip--solid  { background: var(--cr-type-video); color: var(--cr-prussian-blue); }
+.cr-chip--audio.cr-chip--solid  { background: var(--cr-type-audio); color: var(--cr-prussian-blue); }
 
-/* longform group — light: russian-violet bg / dark: selective-yellow bg */
-.cr-chip--blog.cr-chip--solid,
-.cr-chip--book.cr-chip--solid,
-.cr-chip--quote.cr-chip--solid    { background: var(--cr-type-blog);     color: var(--cr-printer-ivory); } /* light 15:1 AAA */
-
-/* shares group — light: cerulean bg / dark: sky-blue bg */
 .cr-chip--link.cr-chip--solid,
 .cr-chip--bookmark.cr-chip--solid,
-.cr-chip--repost.cr-chip--solid   { background: var(--cr-type-link);     color: var(--cr-printer-ivory); } /* light 6.11:1 AA */
+.cr-chip--repost.cr-chip--solid { background: var(--cr-type-link);  color: var(--cr-printer-ivory); }
 
-/* events group — light: prussian-blue bg / dark: periwinkle bg */
-.cr-chip--speaking.cr-chip--solid,
 .cr-chip--event.cr-chip--solid,
-.cr-chip--review.cr-chip--solid   { background: var(--cr-type-speaking); color: var(--cr-printer-ivory); } /* light 13.25:1 AAA */
+.cr-chip--review.cr-chip--solid { background: var(--cr-type-event); color: var(--cr-printer-ivory); }
 
-/* media group — blue-green bg in BOTH modes; prussian-blue text works for both */
 .cr-chip--image.cr-chip--solid,
-.cr-chip--gallery.cr-chip--solid,
-.cr-chip--video.cr-chip--solid    { background: var(--cr-type-video);    color: var(--cr-prussian-blue);  } /* light/dark 4.57:1 AA */
+.cr-chip--gallery.cr-chip--solid { background: var(--cr-type-image); color: var(--cr-prussian-blue); }
 
-/* impact group — light: black bg / dark: white bg */
-.cr-chip--audio.cr-chip--solid,
 .cr-chip--reply.cr-chip--solid,
-.cr-chip--like.cr-chip--solid     { background: var(--cr-type-audio);    color: var(--cr-printer-ivory); } /* light 20:1 AAA */
+.cr-chip--like.cr-chip--solid { background: var(--cr-type-reply); color: var(--cr-printer-ivory); }
 
 /* Dark-mode text overrides for solid chips —
    when light-end accents become the chip bg in dark mode, text must flip to dark. */
 @media (prefers-color-scheme: dark) {
-  /* OS-level dark mode — only when user hasn't explicitly chosen via [data-theme] */
-  :root:not([data-theme]) .cr-chip--blog.cr-chip--solid,
-  :root:not([data-theme]) .cr-chip--book.cr-chip--solid,
-  :root:not([data-theme]) .cr-chip--quote.cr-chip--solid,
-  :root:not([data-theme]) .cr-chip--link.cr-chip--solid,
-  :root:not([data-theme]) .cr-chip--bookmark.cr-chip--solid,
-  :root:not([data-theme]) .cr-chip--repost.cr-chip--solid,
-  :root:not([data-theme]) .cr-chip--speaking.cr-chip--solid,
-  :root:not([data-theme]) .cr-chip--event.cr-chip--solid,
-  :root:not([data-theme]) .cr-chip--review.cr-chip--solid,
-  :root:not([data-theme]) .cr-chip--audio.cr-chip--solid,
-  :root:not([data-theme]) .cr-chip--reply.cr-chip--solid,
-  :root:not([data-theme]) .cr-chip--like.cr-chip--solid    { color: var(--cr-russian-violet); }
+  /* Match the token stylesheet when the system supplies the color scheme. */
+  :root:is(:not([data-theme]), [data-theme="system"]) .cr-chip--blog.cr-chip--solid,
+  :root:is(:not([data-theme]), [data-theme="system"]) .cr-chip--quote.cr-chip--solid,
+  :root:is(:not([data-theme]), [data-theme="system"]) .cr-chip--link.cr-chip--solid,
+  :root:is(:not([data-theme]), [data-theme="system"]) .cr-chip--bookmark.cr-chip--solid,
+  :root:is(:not([data-theme]), [data-theme="system"]) .cr-chip--repost.cr-chip--solid,
+  :root:is(:not([data-theme]), [data-theme="system"]) .cr-chip--event.cr-chip--solid,
+  :root:is(:not([data-theme]), [data-theme="system"]) .cr-chip--review.cr-chip--solid,
+  :root:is(:not([data-theme]), [data-theme="system"]) .cr-chip--reply.cr-chip--solid,
+  :root:is(:not([data-theme]), [data-theme="system"]) .cr-chip--like.cr-chip--solid    { color: var(--cr-russian-violet); }
 }
 /* Manual dark-mode override (parallel to the @media block above) */
 :root[data-theme="dark"] .cr-chip--blog.cr-chip--solid,
-:root[data-theme="dark"] .cr-chip--book.cr-chip--solid,
 :root[data-theme="dark"] .cr-chip--quote.cr-chip--solid,
 :root[data-theme="dark"] .cr-chip--link.cr-chip--solid,
 :root[data-theme="dark"] .cr-chip--bookmark.cr-chip--solid,
 :root[data-theme="dark"] .cr-chip--repost.cr-chip--solid,
-:root[data-theme="dark"] .cr-chip--speaking.cr-chip--solid,
 :root[data-theme="dark"] .cr-chip--event.cr-chip--solid,
 :root[data-theme="dark"] .cr-chip--review.cr-chip--solid,
-:root[data-theme="dark"] .cr-chip--audio.cr-chip--solid,
 :root[data-theme="dark"] .cr-chip--reply.cr-chip--solid,
 :root[data-theme="dark"] .cr-chip--like.cr-chip--solid    { color: var(--cr-russian-violet); }
-/* Contrast pairings (apply to either trigger):
-     longform: selective-yellow + russian-violet = 8.50:1 AAA
-     shares:   sky-blue         + russian-violet = 9.27:1 AAA
-     events:   periwinkle       + russian-violet = 7.93:1 AAA
-     impact:   white            + russian-violet = 15:1   AAA
-     media:    blue-green stays in both modes — no override needed */
 
 
 /* ============ Hero layout ============

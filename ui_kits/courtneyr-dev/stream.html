@@ -24,11 +24,7 @@
 <script src="../../components/icons-inject.js?v=24" defer></script>
 <link rel="stylesheet" href="kit.css">
 <style>
-  /* Avatar pattern: post-type fill background, AA-passing foreground.
-     v2.1: variants only exist for the 10 types whose accent passes AA against
-     a printable foreground. The other 8 (aside, image, gallery, status, chat,
-     repost, book, event) use the default-tape chip pattern with NO avatar —
-     just a tape chip + title row. */
+  /* Decorative avatars sit beside visible post-type labels. */
   .cr-icon-avatar {
     width: 2.75rem; height: 2.75rem;
     display: inline-flex; align-items: center; justify-content: center;
@@ -46,16 +42,16 @@
   }
   .cr-icon-avatar svg .cr-icon-fill { fill: currentColor; stroke: none; }
 
-  .cr-icon-avatar--blog     { background: var(--cr-type-blog);     color: var(--cr-printer-ivory); }
+  .cr-icon-avatar--blog     { background: var(--cr-type-blog);     color: var(--cr-ink-inverse); }
   .cr-icon-avatar--video    { background: var(--cr-type-video);    color: var(--cr-prussian-blue); }
-  .cr-icon-avatar--audio    { background: var(--cr-type-audio);    color: var(--cr-printer-ivory); }
-  .cr-icon-avatar--link     { background: var(--cr-type-link);     color: var(--cr-printer-ivory); }
-  .cr-icon-avatar--bookmark { background: var(--cr-type-bookmark); color: var(--cr-printer-ivory); }
-  .cr-icon-avatar--quote    { background: var(--cr-type-quote);    color: var(--cr-printer-ivory); }
-  .cr-icon-avatar--speaking { background: var(--cr-type-speaking); color: var(--cr-printer-ivory); }
-  .cr-icon-avatar--like     { background: var(--cr-type-like);     color: var(--cr-printer-ivory); }
-  .cr-icon-avatar--reply    { background: var(--cr-type-reply);    color: var(--cr-printer-ivory); }
-  .cr-icon-avatar--review   { background: var(--cr-type-review);   color: var(--cr-printer-ivory); }
+  .cr-icon-avatar--audio    { background: var(--cr-type-audio);    color: var(--cr-prussian-blue); }
+  .cr-icon-avatar--link     { background: var(--cr-type-link);     color: var(--cr-ink-inverse); }
+  .cr-icon-avatar--bookmark { background: var(--cr-type-bookmark); color: var(--cr-ink-inverse); }
+  .cr-icon-avatar--quote    { background: var(--cr-type-quote);    color: var(--cr-ink-inverse); }
+  .cr-icon-avatar--speaking { background: var(--cr-type-speaking); color: var(--cr-ink-inverse); }
+  .cr-icon-avatar--like     { background: var(--cr-type-like);     color: var(--cr-ink-inverse); }
+  .cr-icon-avatar--reply    { background: var(--cr-type-reply);    color: var(--cr-ink-inverse); }
+  .cr-icon-avatar--review   { background: var(--cr-type-review);   color: var(--cr-ink-inverse); }
 
   /* Outline-only avatar (for types whose accent fails AA as a fill).
      Tape background, post-type accent as the border, ink stays default. */
@@ -71,7 +67,7 @@
   <main class="kit-main">
     <span class="kit-page-eyebrow">08 · Components</span>
     <h1 class="kit-page-title">Stream</h1>
-    <p class="kit-page-lead">Mixed-post-type feed used for landing pages, archives, and "recent activity" sections. v2.1 supports all 18 post types — the 10 with AA-passing fills get full-color avatars, the other 8 use outline avatars (tape background + accent border) so the visual rhythm stays consistent.</p>
+    <p class="kit-page-lead">Mixed-post-type feed used for landing pages, archives, and "recent activity" sections. v2.1 supports all 18 post types. The post-type label names each type. Its decorative avatar uses either a solid fill or a tape background with an accent border.</p>
 
     <section class="kit-section">
       <div class="kit-section__head"><h2>Mixed feed · all 18 types</h2><span class="kit-tag">.cr-stream</span></div>
@@ -202,7 +198,7 @@
               <svg viewBox="0 0 24 24"><use href="../../components/icons.svg#post-icon-speaking"></use></svg>
             </span>
             <div class="cr-stream-item__body">
-              <div class="cr-stream-item__meta"><span>February 10</span><span class="cr-chip cr-chip--speaking cr-chip--solid">Speaking</span><span>WordCamp Asia</span></div>
+              <div class="cr-stream-item__meta"><span>February 10</span><span class="cr-chip cr-chip--speaking">Speaking</span><span>WordCamp Asia</span></div>
               <h3 class="cr-stream-item__title"><a href="#">Slides: a brief history of personal websites</a></h3>
               <p style="margin: 0; color: var(--cr-ink-muted);">45 minutes on Geocities, Movable Type, Twitter, and what we lost on the way to here.</p>
             </div>
