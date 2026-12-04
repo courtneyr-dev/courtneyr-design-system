@@ -38,6 +38,9 @@
   --cr-prussian-blue:   #023047;
   --cr-selective-yellow:#ffb703;
   --cr-ut-orange:       #fb8500;
+  --cr-russian-violet-soft: #3d2f6e;
+  --cr-ut-orange-dark:      #b85f00;
+  --cr-light-orange-dark:   #a87a45;
   --cr-light-orange:    #fee2c3;
   --cr-light-gray:      #ebebeb;  /* Surface only. Text pairs that pass AA: DESIGN.md "Light gray contrast". */
   --cr-printer-ivory:   #fbfaf5;
@@ -278,23 +281,22 @@
    v2.1: 18 types, each with its own accent. Used by .cr-chip--{type} and
    .cr-stream-item--{type}. Source of truth for the post-type color system.
 
-   The chip carries the accent as a 4px left-border against masking tape
-   #f3e5b8 — every value below is verified ≥3:1 vs tape (WCAG 1.4.11).
+   The 4px left edge decorates the chip. The visible text names the type.
    ============================================================================= */
 :root {
-  --cr-type-blog:     var(--cr-russian-violet);   /*  1 blog        — longform group */
-  --cr-type-aside:    var(--cr-glaucous);          /*  2 aside       — small group */
+  --cr-type-blog:     var(--cr-russian-violet);       /*  1 blog */
+  --cr-type-aside:    var(--cr-glaucous);             /*  2 aside */
   --cr-type-image:    var(--cr-blue-green);        /*  3 image       — media group */
   --cr-type-gallery:  var(--cr-blue-green);        /*  4 gallery     — media group */
-  --cr-type-video:    var(--cr-blue-green);        /*  5 video       — media group */
-  --cr-type-audio:    #000000;                     /*  6 audio       — impact group */
+  --cr-type-video:    var(--cr-ut-orange);            /*  5 video */
+  --cr-type-audio:    var(--cr-selective-yellow);     /*  6 audio */
   --cr-type-chat:     var(--cr-glaucous);          /*  7 chat        — small group */
-  --cr-type-status:   var(--cr-glaucous);          /*  8 status      — small group */
-  --cr-type-link:     var(--cr-cerulean);          /*  9 link        — shares group */
+  --cr-type-status:   var(--cr-blue-green);           /*  8 status */
+  --cr-type-link:     var(--cr-cerulean);             /*  9 link */
   --cr-type-bookmark: var(--cr-cerulean);          /* 10 bookmark    — shares group */
-  --cr-type-quote:    var(--cr-russian-violet);    /* 11 quote       — longform group */
-  --cr-type-speaking: var(--cr-prussian-blue);     /* 12 speaking    — events group */
-  --cr-type-book:     var(--cr-russian-violet);    /* 13 book        — longform group */
+  --cr-type-quote:    var(--cr-russian-violet-soft);  /* 11 quote */
+  --cr-type-speaking: var(--cr-ut-orange-dark);       /* 12 speaking */
+  --cr-type-book:     var(--cr-light-orange-dark);    /* 13 book */
   --cr-type-like:     #000000;                     /* 14 like        — impact group */
   --cr-type-repost:   var(--cr-cerulean);          /* 15 repost      — shares group */
   --cr-type-reply:    #000000;                     /* 16 reply       — impact group */
@@ -402,19 +404,19 @@
        Each maps to a brighter variant of its light-mode color so the
        4px chip edge stays visible against dark tape (#4a3f1c).
        Every value below verified ≥3:1 vs dark tape. */
-    --cr-type-blog:     var(--cr-selective-yellow);  /*  1 blog (warm/inviting) */
-    --cr-type-aside:    var(--cr-glaucous);           /*  2 aside (works on both) */
+    --cr-type-blog:     var(--cr-printer-ivory);     /*  1 blog */
+    --cr-type-aside:    #a8b9d4;                      /*  2 aside (brighter glaucous) */
     --cr-type-image:    var(--cr-blue-green);         /*  3 image (works on both) */
     --cr-type-gallery:  var(--cr-blue-green);         /*  4 gallery */
-    --cr-type-video:    var(--cr-blue-green);         /*  5 video */
-    --cr-type-audio:    #ffffff;                      /*  6 audio (impact - inverted to white) */
+    --cr-type-video:    var(--cr-ut-orange);          /*  5 video */
+    --cr-type-audio:    var(--cr-selective-yellow);   /*  6 audio */
     --cr-type-chat:     var(--cr-glaucous);           /*  7 chat */
-    --cr-type-status:   var(--cr-glaucous);           /*  8 status */
-    --cr-type-link:     var(--cr-sky-blue);           /*  9 link (cool, lighter than cerulean) */
+    --cr-type-status:   var(--cr-blue-green);         /*  8 status */
+    --cr-type-link:     var(--cr-sky-blue);           /*  9 link (lifted from cerulean) */
     --cr-type-bookmark: var(--cr-sky-blue);           /* 10 bookmark */
-    --cr-type-quote:    var(--cr-selective-yellow);   /* 11 quote */
-    --cr-type-speaking: var(--cr-periwinkle);         /* 12 speaking (lighter than prussian) */
-    --cr-type-book:     var(--cr-selective-yellow);   /* 13 book */
+    --cr-type-quote:    #9b8fc7;                      /* 11 quote (russian-violet-soft dark) */
+    --cr-type-speaking: #fda659;                      /* 12 speaking (ut-orange-dark dark) */
+    --cr-type-book:     #e0bd8a;                      /* 13 book (light-orange-dark dark) */
     --cr-type-like:     #ffffff;                      /* 14 like */
     --cr-type-repost:   var(--cr-sky-blue);           /* 15 repost */
     --cr-type-reply:    #ffffff;                      /* 16 reply */
@@ -486,19 +488,19 @@
        Each maps to a brighter variant of its light-mode color so the
        4px chip edge stays visible against dark tape (#4a3f1c).
        Every value below verified ≥3:1 vs dark tape. */
-    --cr-type-blog:     var(--cr-selective-yellow);  /*  1 blog (warm/inviting) */
-    --cr-type-aside:    var(--cr-glaucous);           /*  2 aside (works on both) */
+    --cr-type-blog:     var(--cr-printer-ivory);     /*  1 blog */
+    --cr-type-aside:    #a8b9d4;                      /*  2 aside (brighter glaucous) */
     --cr-type-image:    var(--cr-blue-green);         /*  3 image (works on both) */
     --cr-type-gallery:  var(--cr-blue-green);         /*  4 gallery */
-    --cr-type-video:    var(--cr-blue-green);         /*  5 video */
-    --cr-type-audio:    #ffffff;                      /*  6 audio (impact - inverted to white) */
+    --cr-type-video:    var(--cr-ut-orange);          /*  5 video */
+    --cr-type-audio:    var(--cr-selective-yellow);   /*  6 audio */
     --cr-type-chat:     var(--cr-glaucous);           /*  7 chat */
-    --cr-type-status:   var(--cr-glaucous);           /*  8 status */
-    --cr-type-link:     var(--cr-sky-blue);           /*  9 link (cool, lighter than cerulean) */
+    --cr-type-status:   var(--cr-blue-green);         /*  8 status */
+    --cr-type-link:     var(--cr-sky-blue);           /*  9 link (lifted from cerulean) */
     --cr-type-bookmark: var(--cr-sky-blue);           /* 10 bookmark */
-    --cr-type-quote:    var(--cr-selective-yellow);   /* 11 quote */
-    --cr-type-speaking: var(--cr-periwinkle);         /* 12 speaking (lighter than prussian) */
-    --cr-type-book:     var(--cr-selective-yellow);   /* 13 book */
+    --cr-type-quote:    #9b8fc7;                      /* 11 quote (russian-violet-soft dark) */
+    --cr-type-speaking: #fda659;                      /* 12 speaking (ut-orange-dark dark) */
+    --cr-type-book:     #e0bd8a;                      /* 13 book (light-orange-dark dark) */
     --cr-type-like:     #ffffff;                      /* 14 like */
     --cr-type-repost:   var(--cr-sky-blue);           /* 15 repost */
     --cr-type-reply:    #ffffff;                      /* 16 reply */

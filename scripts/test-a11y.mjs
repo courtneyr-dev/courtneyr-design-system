@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { AxeBuilder } from '@axe-core/playwright';
 import { WCAG_TAGS } from '../.storybook/a11y-rules.js';
 import { AA_NORMAL, contrastRatio } from '../stories/lib/contrast.js';
@@ -20,16 +21,52 @@ const KNOWN = [];
 const known = (story, scheme, rule, target) =>
   KNOWN.find((k) => k.story === story && k.scheme === scheme && k.rule === rule && k.target.test(target));
 
+const hex = (rgb) => '#' + rgb.slice(4, -1)
+  .split(', ')
+  .map((value) => Number(value).toString(16).padStart(2, '0'))
+  .join('');
+
+async function checkSolidChips(page) {
+  const css = ['../tokens/tokens.css', '../components/components.css']
+    .map((path) => readFileSync(new URL(path, import.meta.url), 'utf8')).join('\n');
+  const roles = ['blog', 'link', 'quote', 'video', 'audio'];
+  const modes = [
+    { colorScheme: 'light', theme: 'light' },
+    { colorScheme: 'dark', theme: null },
+    { colorScheme: 'dark', theme: 'system' },
+    { colorScheme: 'light', theme: 'dark' },
+    { colorScheme: 'dark', theme: 'light' },
+  ];
+  let failures = 0;
+  await page.setContent(`<style>${css}</style>${roles.map((role) =>
+    `<span class="cr-chip cr-chip--${role} cr-chip--solid">${role}</span>`).join('')}`);
+  for (const { colorScheme, theme } of modes) {
+    await page.emulateMedia({ colorScheme });
+    await page.evaluate((value) => {
+      if (value === null) delete document.documentElement.dataset.theme;
+      else document.documentElement.dataset.theme = value;
+    }, theme);
+    const pairs = await page.locator('.cr-chip--solid').evaluateAll((chips) =>
+      chips.map((chip) => {
+        const { color, backgroundColor } = getComputedStyle(chip);
+        return { role: chip.textContent, color, backgroundColor };
+      }));
+    for (const { role, color, backgroundColor } of pairs) {
+      const ratio = contrastRatio(hex(color), hex(backgroundColor));
+      const pass = Number.isFinite(ratio) && ratio >= AA_NORMAL;
+      if (!pass) failures += 1;
+      console.log(`${pass ? 'pass' : 'FAIL'}  solid chip ${role} OS ${colorScheme}, theme ${theme ?? '(unset)'}: ${ratio.toFixed(2)}:1`);
+    }
+  }
+  return failures;
+}
+
 async function wordmarkContrast(page) {
   const wordmark = page.getByRole('img', { name: 'courtneyr.dev wordmark' });
   const { background, fills } = await wordmark.evaluate((svg) => ({
     background: getComputedStyle(document.body).backgroundColor,
     fills: [...new Set([...svg.querySelectorAll('path')].map((path) => getComputedStyle(path).fill))],
   }));
-  const hex = (rgb) => '#' + rgb.slice(4, -1)
-    .split(', ')
-    .map((value) => Number(value).toString(16).padStart(2, '0'))
-    .join('');
   const ratio = Math.min(...fills.map((fill) => contrastRatio(hex(fill), hex(background))));
   if (Number.isFinite(ratio) && ratio >= AA_NORMAL) return [];
   return [{
@@ -43,6 +80,10 @@ let failures = 0;
 const seenKnown = new Set();
 
 await withStorybook(async ({ context, index, openStory }) => {
+  const chipPage = await context.newPage();
+  failures += await checkSolidChips(chipPage);
+  await chipPage.close();
+
   const stories = Object.values(index.entries).filter((e) => e.type === 'story');
   for (const scheme of SCHEMES) {
     for (const story of stories) {
