@@ -287,32 +287,41 @@ async function checkCutoutPaint(context, base, stories) {
           const bottom = Math.min(innerHeight, Math.ceil(bounds.bottom) + 12);
           return {
             clip: { x, y, width: right - x, height: bottom - y },
-            foreground: getComputedStyle(element).color,
+            foreground: getComputedStyle(element).webkitTextFillColor,
             text: element.textContent,
             style: element.getAttribute('style'),
           };
         });
-        const capture = () => page.screenshot({ clip, animations: 'disabled' });
-        const painted = await capture();
-        const background = await (async () => {
-          await tile.evaluate((element) => element.style.setProperty('color', 'transparent', 'important'));
-          try {
-            return await capture();
-          } finally {
-            await tile.evaluate((element, original) => {
-              if (original === null) element.removeAttribute('style');
-              else element.setAttribute('style', original);
-            }, style);
-          }
-        })();
-        const stable = painted.equals(await capture());
-        const proof = await page.evaluate(async ({ original, hidden, ink, width, height }) => {
+        const capture = async () => {
+          await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+          return page.screenshot({ clip, animations: 'disabled', caret: 'hide', scale: 'css' });
+        };
+        const fill = async (color) => {
+          await tile.evaluate((element, value) => element.style.setProperty('-webkit-text-fill-color', value, 'important'), color);
+          return capture();
+        };
+        const original = await capture();
+        let hidden, white, black, hiddenAgain;
+        try {
+          hidden = await fill('transparent');
+          white = await fill('white');
+          black = await fill('black');
+          hiddenAgain = await fill('transparent');
+        } finally {
+          await tile.evaluate((element, previous) => {
+            if (previous === null) element.removeAttribute('style');
+            else element.setAttribute('style', previous);
+          }, style);
+        }
+        const restored = await capture();
+        const proof = await page.evaluate(async ({ images, ink, width, height }) => {
           const read = async (bytes) => {
             const binary = Uint8Array.from(atob(bytes), (char) => char.charCodeAt(0));
             const image = await createImageBitmap(new Blob([binary], { type: 'image/png' }));
             const canvas = new OffscreenCanvas(image.width, image.height);
             const ctx = canvas.getContext('2d');
             ctx.drawImage(image, 0, 0);
+            if (image.width !== width || image.height !== height) throw new Error('Cutout crop dimensions changed');
             return ctx.getImageData(0, 0, image.width, image.height).data;
           };
           const rgb = /^rgb\((\d+), (\d+), (\d+)\)$/.exec(ink);
@@ -321,12 +330,20 @@ async function checkCutoutPaint(context, base, stories) {
             .map((value) => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4)
             .reduce((sum, value, index) => sum + value * [0.2126, 0.7152, 0.0722][index], 0);
           const foreground = luma(...rgb.slice(1).map(Number));
-          const [shown, paper] = await Promise.all([read(original), read(hidden)]);
+          const [shown, paper, light, dark, paperAgain, after] = await Promise.all(images.map(read));
+          const differs = (left, right, i) => left[i] !== right[i] || left[i + 1] !== right[i + 1] || left[i + 2] !== right[i + 2];
           let glyphPixels = 0;
+          let changedUnderGlyph = 0;
+          let changedOutsideGlyph = 0;
           let touchesCrop = false;
           let minimum = null;
           for (let index = 0; index < shown.length; index += 4) {
-            if (shown[index] === paper[index] && shown[index + 1] === paper[index + 1] && shown[index + 2] === paper[index + 2]) continue;
+            const unstable = differs(shown, after, index) || differs(paper, paperAgain, index);
+            if (!differs(light, dark, index)) {
+              if (unstable) changedOutsideGlyph += 1;
+              continue;
+            }
+            if (unstable) changedUnderGlyph += 1;
             glyphPixels += 1;
             const pixel = index / 4;
             const x = pixel % width;
@@ -336,10 +353,15 @@ async function checkCutoutPaint(context, base, stories) {
             const ratio = (Math.max(foreground, background) + 0.05) / (Math.min(foreground, background) + 0.05);
             minimum = Math.min(minimum ?? ratio, ratio);
           }
-          return { glyphPixels, touchesCrop, minimum };
-        }, { original: painted.toString('base64'), hidden: background.toString('base64'), ink: foreground, width: clip.width, height: clip.height });
-        console.log(`cutout-paint ${JSON.stringify({ story: id, scheme, text, foreground, stable, ...proof })}`);
-        if (!stable || !proof.glyphPixels || proof.touchesCrop || proof.minimum < 4.5) fail(`${id} ${scheme}: cutout ${JSON.stringify(text)} needs review`);
+          return { glyphPixels, changedUnderGlyph, changedOutsideGlyph, touchesCrop, minimum };
+        }, {
+          images: [original, hidden, white, black, hiddenAgain, restored].map((image) => image.toString('base64')),
+          ink: foreground,
+          width: clip.width,
+          height: clip.height,
+        });
+        console.log(`cutout-paint ${JSON.stringify({ story: id, scheme, text, foreground, ...proof })}`);
+        if (proof.changedUnderGlyph || !proof.glyphPixels || proof.touchesCrop || proof.minimum < 4.5) fail(`${id} ${scheme}: cutout ${JSON.stringify(text)} needs review`);
       }
     }
   }
