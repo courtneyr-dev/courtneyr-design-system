@@ -7,7 +7,7 @@ import { LinkChecker } from 'linkinator';
 import { chromium } from 'playwright-core';
 import { WCAG_TAGS } from '../.storybook/a11y-rules.js';
 import { composed } from '../.storybook/composed.js';
-import { checkManagerNavigation } from './lib/composed-a11y.mjs';
+import { checkManagerNavigation, checkZoomWithoutSidebar } from './lib/composed-a11y.mjs';
 import { serve } from './lib/static-storybook.mjs';
 
 const DIST = fileURLToPath(new URL('../dist', import.meta.url));
@@ -239,6 +239,14 @@ try {
       console.log(`pass  composed manager keyboard and outage (${scheme}): ${JSON.stringify(result)}`);
     } catch (error) {
       fail(`composed manager keyboard and outage (${scheme}): ${error.message}`);
+    }
+    for (const layout of ['narrow', 'desktop-hidden']) {
+      try {
+        await checkZoomWithoutSidebar(context, `${url}/`, scheme, layout);
+        console.log(`pass  manager zoom without sidebar (${scheme}, ${layout})`);
+      } catch (error) {
+        fail(`manager zoom without sidebar (${scheme}, ${layout}): ${error.message}`);
+      }
     }
   }
 
