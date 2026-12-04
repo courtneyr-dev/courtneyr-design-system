@@ -5,6 +5,37 @@ const rating = 'blocks-star-rating--numeric';
 const ratingId = `post-kinds_${rating}`;
 const searchId = 'storybook-explorer-searchfield';
 
+export async function checkZoomWithoutSidebar(context, url, colorScheme, layout) {
+  const page = await context.newPage();
+  try {
+    if (layout === 'narrow') await page.setViewportSize({ width: 320, height: 800 });
+    await page.emulateMedia({ colorScheme });
+    await page.goto(new URL(`?path=/story/${foundation}`, url).href);
+    const tree = page.locator('#storybook-explorer-tree');
+    const zoom = page.locator('[data-testid="sb-preview-toolbar"] button[role="switch"][aria-haspopup="dialog"]');
+    const visibleLevel = (level) => zoom.filter({ hasText: new RegExp(`^${level}%$`) });
+    await visibleLevel(100).waitFor({ timeout: 5000 });
+
+    if (layout === 'desktop-hidden') {
+      await tree.waitFor({ timeout: 5000 });
+      await page.keyboard.press('Alt+s');
+    }
+    await tree.waitFor({ state: 'detached', timeout: 5000 });
+
+    const labels = [await zoom.getAttribute('aria-label')];
+    await zoom.press('ArrowUp');
+    await visibleLevel(101).waitFor({ timeout: 5000 });
+    labels.push(await zoom.getAttribute('aria-label'));
+    await zoom.press('ArrowDown');
+    await visibleLevel(100).waitFor({ timeout: 5000 });
+    labels.push(await zoom.getAttribute('aria-label'));
+
+    assert.deepEqual(labels, [100, 101, 100].map((level) => `${level}% zoom, change zoom level`));
+  } finally {
+    await page.close();
+  }
+}
+
 export async function checkManagerNavigation(context, url, colorScheme) {
   const home = new URL(`?path=/story/${foundation}`, url).href;
   const page = await context.newPage();
@@ -12,6 +43,14 @@ export async function checkManagerNavigation(context, url, colorScheme) {
   try {
     await page.emulateMedia({ colorScheme });
     await page.goto(home);
+    const zoom = page.locator('button[role="switch"][aria-haspopup="dialog"]').filter({ hasText: /^100%$/ });
+    await zoom.waitFor();
+    assert.equal(await zoom.getAttribute('aria-label'), '100% zoom, change zoom level');
+    await zoom.press('ArrowUp');
+    await page.getByRole('switch', { name: '101% zoom, change zoom level', exact: true }).waitFor({ timeout: 5000 });
+    await page.keyboard.press('ArrowDown');
+    await page.getByRole('switch', { name: '100% zoom, change zoom level', exact: true }).waitFor({ timeout: 5000 });
+
     const refButton = page.getByRole('button', { name: 'Post Kinds for IndieWeb', exact: true });
     await refButton.waitFor();
     await page.waitForFunction(() =>
