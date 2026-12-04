@@ -83,15 +83,15 @@
       }
     },
     "post-types": {
-      "blog":     { "emoji": "📰", "color": "#fb8500" },
-      "link":     { "emoji": "🔗", "color": "#219ebc" },
-      "video":    { "emoji": "📹", "color": "#126782" },
-      "audio":    { "emoji": "🎧", "color": "#126782" },
-      "quote":    { "emoji": "🔖", "color": "#241c4a" },
+      "blog":     { "emoji": "📰", "color": "#241c4a" },
+      "link":     { "emoji": "🔗", "color": "#126782" },
+      "video":    { "emoji": "📹", "color": "#fb8500" },
+      "audio":    { "emoji": "🎧", "color": "#ffb703" },
+      "quote":    { "emoji": "🔖", "color": "#3d2f6e" },
       "aside":    { "emoji": "🗯️", "color": "#647baf" },
-      "status":   { "emoji": "🖊️", "color": "#647baf" },
-      "speaking": { "emoji": "🗣️", "color": "#ffb703" },
-      "book":     { "emoji": "📚", "color": "#241c4a" }
+      "status":   { "emoji": "🖊️", "color": "#219ebc" },
+      "speaking": { "emoji": "🗣️", "color": "#b85f00" },
+      "book":     { "emoji": "📚", "color": "#a87a45" }
     }
   },
   "typography": {
@@ -222,7 +222,7 @@
     "cr-accent-block": "Generic accent block (--1 sky-blue, --2 periwinkle, --3 light-orange)",
     "cr-button":       "Full button family (--primary, --secondary, --outline, --soft) — zine restyled",
     "cr-cta":          "Alias for .cr-button--primary",
-    "cr-chip":         "Post-type taxonomy chip — masking-tape style. Tape bg + russian-violet text + 4px left-border accent in the post-type color. AAA contrast at small sizes for all variants. .cr-chip--solid fills the chip with the post-type color (aside/status excluded — glaucous fails AA).",
+    "cr-chip":         "Post-type chip with a visible label and a decorative 4px edge. Use the bordered chip where solid label contrast falls below 4.5:1.",
     "cr-hero":         "Hero layout (__inner, __display, __title, __title--accent, __lead)",
     "cr-stream":       "Feed layout container",
     "cr-stream-item":  "Stream feed item (__avatar, __body, __meta, __title, __tags) + per-type variants",
