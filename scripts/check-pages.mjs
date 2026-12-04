@@ -13,6 +13,7 @@ import { serve } from './lib/static-storybook.mjs';
 const DIST = fileURLToPath(new URL('../dist', import.meta.url));
 const HOSTED = process.argv.includes('--hosted');
 const REVIEW_INCOMPLETE = process.argv.includes('--review-incomplete');
+const REVIEW_CONTRAST = process.argv.includes('--review-contrast');
 const PUBLIC_URL = 'https://storybook.courtneyr.dev';
 const SCHEMES = ['light', 'dark'];
 
@@ -90,6 +91,42 @@ async function reportLabelNodes(page, source, nodes) {
   }
 }
 
+async function reportContrastNodes(page, catalog, story, scheme, nodes) {
+  const paint = await page.evaluate((targets) => targets.map((target) => {
+    if (target.length !== 1 || typeof target[0] !== 'string') return null;
+    let matches;
+    try {
+      matches = document.querySelectorAll(target[0]);
+    } catch {
+      return null;
+    }
+    if (matches.length !== 1) return null;
+    const element = matches[0];
+    const style = getComputedStyle(element);
+    const layers = [];
+    for (let node = element; node; node = node.parentElement) {
+      const { backgroundColor, backgroundImage, opacity, mixBlendMode } = getComputedStyle(node);
+      if (backgroundColor !== 'rgba(0, 0, 0, 0)' || backgroundImage !== 'none' || opacity !== '1' || mixBlendMode !== 'normal') {
+        layers.push({ backgroundColor, hasImage: backgroundImage !== 'none', opacity, mixBlendMode });
+      }
+    }
+    return {
+      text: element.textContent?.trim().slice(0, 96),
+      color: style.color,
+      fontSize: style.fontSize,
+      fontWeight: style.fontWeight,
+      layers,
+    };
+  }), nodes.map(({ target }) => target));
+  for (const [index, node] of nodes.entries()) {
+    const checks = [...node.any, ...node.all, ...node.none]
+      .map(({ id: check, message, data }) => ({ check, message, data }));
+    console.log(`contrast-review ${JSON.stringify({
+      catalog, story, scheme, target: node.target, checks, paint: paint[index],
+    })}`);
+  }
+}
+
 async function checkAxe(context, id, base, stories) {
   let clean = 0;
   const skips = new Set();
@@ -133,7 +170,8 @@ async function checkAxe(context, id, base, stories) {
             })}`);
           }
         }
-        if (!REVIEW_INCOMPLETE && rule === 'label-content-name-mismatch') await reportLabelNodes(page, { catalog: id, story: story.id, scheme }, nodes);
+        if (REVIEW_CONTRAST && rule === 'color-contrast') await reportContrastNodes(page, id, story.id, scheme, nodes);
+        if (!REVIEW_INCOMPLETE && !REVIEW_CONTRAST && rule === 'label-content-name-mismatch') await reportLabelNodes(page, { catalog: id, story: story.id, scheme }, nodes);
       }
       await page.close();
 
@@ -219,7 +257,7 @@ async function checkDeployment() {
   }
 }
 
-if (REVIEW_INCOMPLETE && !HOSTED) throw new Error('--review-incomplete requires --hosted');
+if ((REVIEW_INCOMPLETE || REVIEW_CONTRAST) && !HOSTED) throw new Error('Review modes require --hosted');
 if (HOSTED) await checkDeployment();
 const { server, url } = HOSTED ? { url: PUBLIC_URL } : await serve(DIST, '/courtneyr-design-system');
 const browser = await chromium.launch({ channel: 'chrome' });
@@ -230,7 +268,14 @@ try {
   const refs = await page.evaluate(() => window.REFS ?? {});
   await page.close();
 
-  if (REVIEW_INCOMPLETE) {
+  if (REVIEW_CONTRAST) {
+    assert.deepEqual(Object.keys(refs).sort(), composed.filter(({ planned }) => !planned).map(({ id }) => id).sort());
+    await checkAxe(context, 'hub', `${url}/`, await storiesIn(`${url}/`));
+    for (const [id, ref] of Object.entries(refs)) {
+      const base = new URL(`${ref.url}/`, `${url}/`).href;
+      await checkAxe(context, id, base, await storiesIn(base));
+    }
+  } else if (REVIEW_INCOMPLETE) {
     for (const id of ['post-kinds', 'outpost']) {
       const ref = refs[id];
       assert.ok(ref, `Missing live catalog ${id}`);
