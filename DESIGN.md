@@ -40,16 +40,21 @@ colors:
   tape: "#f3e5b8"
   on-tape: "#241c4a" # = primary, 12.47:1 on tape — AAA at small sizes
 
+  # ---- Accent shades used by post types ----
+  russian-violet-soft: "#3d2f6e"
+  ut-orange-dark: "#b85f00"
+  light-orange-dark: "#a87a45"
+
   # ---- Post-type taxonomy (IndieWeb) ----
-  type-blog: "#fb8500"
-  type-link: "#219ebc"
-  type-video: "#126782"
-  type-audio: "#126782"
-  type-quote: "#241c4a"
-  type-aside: "#647baf"
-  type-status: "#647baf"
-  type-speaking: "#ffb703"
-  type-book: "#241c4a"
+  type-blog: "#241c4a" # russian violet
+  type-link: "#126782" # cerulean
+  type-video: "#fb8500" # UT orange
+  type-audio: "#ffb703" # selective yellow
+  type-quote: "#3d2f6e" # russian-violet-soft
+  type-aside: "#647baf" # glaucous
+  type-status: "#219ebc" # blue-green
+  type-speaking: "#b85f00" # ut-orange-dark
+  type-book: "#a87a45" # light-orange-dark
 
 typography:
   display:
@@ -270,50 +275,39 @@ components:
   # Solid chips — post-type color fills the chip, text adapts for AA
   chip-blog-solid:
     backgroundColor: "{colors.type-blog}"
-    textColor: "{colors.on-tertiary}" # 5.58:1 AA
+    textColor: "{colors.neutral}" # 15.00:1 AAA
     typography: "{typography.chip}"
     rounded: 0
     padding: 2px 12px
   chip-link-solid:
     backgroundColor: "{colors.type-link}"
-    textColor: "{colors.primary}" # 4.99:1 AA
+    textColor: "{colors.neutral}" # 6.11:1 AA
     typography: "{typography.chip}"
     rounded: 0
     padding: 2px 12px
   chip-video-solid:
     backgroundColor: "{colors.type-video}"
-    textColor: "{colors.neutral}" # 6.11:1 AA
+    textColor: "{colors.primary}" # 6.31:1 AA
     typography: "{typography.chip}"
     rounded: 0
     padding: 2px 12px
   chip-audio-solid:
     backgroundColor: "{colors.type-audio}"
-    textColor: "{colors.neutral}" # 6.11:1 AA
+    textColor: "{colors.primary}" # 8.98:1 AAA
     typography: "{typography.chip}"
     rounded: 0
     padding: 2px 12px
   chip-quote-solid:
     backgroundColor: "{colors.type-quote}"
-    textColor: "{colors.neutral}" # 15.00:1 AAA
+    textColor: "{colors.neutral}" # 10.98:1 AAA
     typography: "{typography.chip}"
     rounded: 0
     padding: 2px 12px
-  chip-speaking-solid:
-    backgroundColor: "{colors.type-speaking}"
-    textColor: "{colors.on-accent}" # 7.93:1 AAA
-    typography: "{typography.chip}"
-    rounded: 0
-    padding: 2px 12px
-  chip-book-solid:
-    backgroundColor: "{colors.type-book}"
-    textColor: "{colors.neutral}" # 15.00:1 AAA
-    typography: "{typography.chip}"
-    rounded: 0
-    padding: 2px 12px
-  # NOTE: chip-{aside,chat,status}-solid intentionally omitted —
-  # glaucous (the small-group accent) fails AA against both light and dark text
-  # when used as a chip background. Use the default chip variant for these
-  # types: ivory background + glaucous border + russian-violet text.
+  # NOTE: chip-{aside,chat,status,speaking,book}-solid intentionally omitted.
+  # Each fill fails AA against every canon ink as a chip background: glaucous
+  # 4.02:1 best (aside, chat), ut-orange-dark 4.30:1 (speaking), light-orange-dark
+  # 4.13:1 (book). Status has no solid variant by group rule. Use the default
+  # chip for these types: ivory background, type-color border, russian-violet text.
 
   # ---------- Containers (callout, card, accent blocks, toc) ----------
   callout:
@@ -502,19 +496,19 @@ Every other palette color fails both thresholds on light gray: Blue-Green 2.63:1
 
 ### Post-type taxonomy
 
-The IndieWeb post types each map to a token color. These appear in the system as `.cr-chip--{type}` left-border accents and as `.cr-stream-item--{type}` per-type avatar accents.
+The IndieWeb post-type colors follow the [child theme token stylesheet](https://github.com/courtneyr-dev/courtneyr-child/blob/main/assets/css/tokens.css). These appear in the system as `.cr-chip--{type}` left-border accents and as `.cr-stream-item--{type}` per-type avatar accents.
 
 | Type     | Emoji | Color                      | Token                  |
 | -------- | ----- | -------------------------- | ---------------------- |
-| Blog     | 📰    | UT Orange `#fb8500`        | `colors.type-blog`     |
-| Link     | 🔗    | Blue-Green `#219ebc`       | `colors.type-link`     |
-| Video    | 📹    | Cerulean `#126782`         | `colors.type-video`    |
-| Audio    | 🎧    | Cerulean `#126782`         | `colors.type-audio`    |
-| Quote    | 🔖    | Russian Violet `#241c4a`   | `colors.type-quote`    |
-| Aside    | 🗯️    | Glaucous `#647baf`         | `colors.type-aside`    |
-| Status   | 🖊️    | Glaucous `#647baf`         | `colors.type-status`   |
-| Speaking | 🗣️    | Selective Yellow `#ffb703` | `colors.type-speaking` |
-| Book     | 📚    | Russian Violet `#241c4a`   | `colors.type-book`     |
+| Blog     | 📰    | Russian Violet `#241c4a`      | `colors.type-blog`     |
+| Link     | 🔗    | Cerulean `#126782`            | `colors.type-link`     |
+| Video    | 📹    | UT Orange `#fb8500`           | `colors.type-video`    |
+| Audio    | 🎧    | Selective Yellow `#ffb703`    | `colors.type-audio`    |
+| Quote    | 🔖    | Russian Violet Soft `#3d2f6e` | `colors.type-quote`    |
+| Aside    | 🗯️    | Glaucous `#647baf`            | `colors.type-aside`    |
+| Status   | 🖊️    | Blue-Green `#219ebc`          | `colors.type-status`   |
+| Speaking | 🗣️    | UT Orange Dark `#b85f00`      | `colors.type-speaking` |
+| Book     | 📚    | Light Orange Dark `#a87a45`   | `colors.type-book`     |
 
 Post-type colors only appear as **chip border accents** (4px left), as solid chip backgrounds (where AA permits), and as decorative avatar accents. They never appear as small text on the page surface.
 

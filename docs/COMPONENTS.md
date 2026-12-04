@@ -253,9 +253,9 @@ Per-type modifiers (left-border accent color):
 - `.cr-chip--book`     · `📚` book notes
 
 Style modifier:
-- `.cr-chip--solid` — fills the chip with the post-type color; text adapts (prussian-blue for blog/speaking, russian-violet for link, ivory for video/audio/quote/book)
+- `.cr-chip--solid` fills the chip for types with a tested text and fill pair. The text color adapts to the theme.
 
-**Aside and status do not support `.cr-chip--solid`** — glaucous (`#647baf`) fails AA contrast against both light and dark text. Use the default chip variant (tape + glaucous left border + russian-violet text) for those types.
+Aside, Chat, Status, Speaking, and Book use the default chip with a colored left border.
 
 `.cr-chip--outline` was removed in v2.0.1 — it failed AA contrast for warm/light post-type colors (ut-orange, glaucous, selective-yellow on the ivory page background).
 
@@ -263,7 +263,7 @@ Style modifier:
 <a href="/category/blog" class="cr-chip cr-chip--blog">Blog</a>
 <a href="/category/link" class="cr-chip cr-chip--link">Linkblog</a>
 
-<a href="/talks" class="cr-chip cr-chip--speaking cr-chip--solid">Talk</a>
+<a href="/talks" class="cr-chip cr-chip--speaking">Talk</a>
 <a href="/category/aside" class="cr-chip cr-chip--aside">Aside</a>
 ```
 
