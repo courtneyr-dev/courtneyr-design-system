@@ -17,7 +17,10 @@
     "test:pages": "npm run test:a11y && node scripts/check-pages.mjs",
     "pages": "npm run build:pages && npm run test:pages",
     "test": "npm run check:version && npm run check:components && npm run build-storybook && npm run test:a11y && npm run test:palette",
-    "check:canon": "node scripts/check-canon-tokens.mjs"
+    "check:canon": "node scripts/check-canon-tokens.mjs",
+    "prestorybook": "npm run export-site-theme",
+    "prebuild-storybook": "npm run export-site-theme",
+    "export-site-theme": "node scripts/export-site-theme.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.0",

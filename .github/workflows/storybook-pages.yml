@@ -32,11 +32,23 @@ jobs:
       - name: Install locked token parser dependencies
         run: npm ci --ignore-scripts --no-audit --no-fund
 
-      - name: Check out the canonical child theme
+      - name: Read the composed child theme revision
+        id: child
+        run: |
+          node --input-type=module <<'JS'
+          import { appendFileSync, readFileSync } from 'node:fs';
+          const site = JSON.parse(readFileSync('.storybook/composed.json', 'utf8')).find(({ id }) => id === 'site')?.build;
+          if (site?.repo !== 'courtneyr-dev/courtneyr-child' || !/^[0-9a-f]{40}$/.test(site.sha)) {
+            throw new Error('The site catalog requires a pinned child theme revision');
+          }
+          appendFileSync(process.env.GITHUB_OUTPUT, 'sha=' + site.sha + '\n');
+          JS
+
+      - name: Check out the composed child theme
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: courtneyr-dev/courtneyr-child
-          ref: main
+          ref: ${{ steps.child.outputs.sha }}
           path: .pages-work/canon-theme
           persist-credentials: false
 
