@@ -48,10 +48,18 @@
 
   .cr-icon-avatar--blog     { background: var(--cr-type-blog);     color: var(--cr-printer-ivory); }
   .cr-icon-avatar--video    { background: var(--cr-type-video);    color: var(--cr-prussian-blue); }
-  .cr-icon-avatar--audio    { background: var(--cr-type-audio);    color: var(--cr-printer-ivory); }
+  .cr-icon-avatar--audio    { background: var(--cr-type-audio);    color: var(--cr-prussian-blue); }
   .cr-icon-avatar--link     { background: var(--cr-type-link);     color: var(--cr-printer-ivory); }
   .cr-icon-avatar--bookmark { background: var(--cr-type-bookmark); color: var(--cr-printer-ivory); }
   .cr-icon-avatar--quote    { background: var(--cr-type-quote);    color: var(--cr-printer-ivory); }
+  @media (prefers-color-scheme: dark) {
+    :root:is(:not([data-theme]), [data-theme="system"]) :is(.cr-icon-avatar--blog, .cr-icon-avatar--link, .cr-icon-avatar--quote) {
+      color: var(--cr-russian-violet);
+    }
+  }
+  :root[data-theme="dark"] :is(.cr-icon-avatar--blog, .cr-icon-avatar--link, .cr-icon-avatar--quote) {
+    color: var(--cr-russian-violet);
+  }
   .cr-icon-avatar--speaking { background: var(--cr-type-speaking); color: var(--cr-printer-ivory); }
   .cr-icon-avatar--like     { background: var(--cr-type-like);     color: var(--cr-printer-ivory); }
   .cr-icon-avatar--reply    { background: var(--cr-type-reply);    color: var(--cr-printer-ivory); }

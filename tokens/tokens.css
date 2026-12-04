@@ -281,8 +281,7 @@
    v2.1: 18 types, each with its own accent. Used by .cr-chip--{type} and
    .cr-stream-item--{type}. Source of truth for the post-type color system.
 
-   The chip carries the accent as a 4px left-border against masking tape
-   #f3e5b8 — every value below is verified ≥3:1 vs tape (WCAG 1.4.11).
+   The 4px left edge decorates the chip. The visible text names the type.
    ============================================================================= */
 :root {
   --cr-type-blog:     var(--cr-russian-violet);       /*  1 blog */

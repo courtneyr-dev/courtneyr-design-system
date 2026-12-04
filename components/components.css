@@ -452,7 +452,7 @@
 .cr-chip--blog.cr-chip--solid   { background: var(--cr-type-blog);  color: var(--cr-printer-ivory); }
 .cr-chip--quote.cr-chip--solid  { background: var(--cr-type-quote); color: var(--cr-printer-ivory); }
 .cr-chip--video.cr-chip--solid  { background: var(--cr-type-video); color: var(--cr-prussian-blue); }
-.cr-chip--audio.cr-chip--solid  { background: var(--cr-type-audio); color: var(--cr-russian-violet); }
+.cr-chip--audio.cr-chip--solid  { background: var(--cr-type-audio); color: var(--cr-prussian-blue); }
 
 .cr-chip--link.cr-chip--solid,
 .cr-chip--bookmark.cr-chip--solid,
@@ -470,17 +470,16 @@
 /* Dark-mode text overrides for solid chips —
    when light-end accents become the chip bg in dark mode, text must flip to dark. */
 @media (prefers-color-scheme: dark) {
-  /* OS-level dark mode — only when user hasn't explicitly chosen via [data-theme] */
-  :root:not([data-theme]) .cr-chip--blog.cr-chip--solid,
-  :root:not([data-theme]) .cr-chip--quote.cr-chip--solid,
-  :root:not([data-theme]) .cr-chip--link.cr-chip--solid,
-  :root:not([data-theme]) .cr-chip--bookmark.cr-chip--solid,
-  :root:not([data-theme]) .cr-chip--repost.cr-chip--solid,
-  :root:not([data-theme]) .cr-chip--event.cr-chip--solid,
-  :root:not([data-theme]) .cr-chip--review.cr-chip--solid,
-  :root:not([data-theme]) .cr-chip--audio.cr-chip--solid,
-  :root:not([data-theme]) .cr-chip--reply.cr-chip--solid,
-  :root:not([data-theme]) .cr-chip--like.cr-chip--solid    { color: var(--cr-russian-violet); }
+  /* Match the token stylesheet when the system supplies the color scheme. */
+  :root:is(:not([data-theme]), [data-theme="system"]) .cr-chip--blog.cr-chip--solid,
+  :root:is(:not([data-theme]), [data-theme="system"]) .cr-chip--quote.cr-chip--solid,
+  :root:is(:not([data-theme]), [data-theme="system"]) .cr-chip--link.cr-chip--solid,
+  :root:is(:not([data-theme]), [data-theme="system"]) .cr-chip--bookmark.cr-chip--solid,
+  :root:is(:not([data-theme]), [data-theme="system"]) .cr-chip--repost.cr-chip--solid,
+  :root:is(:not([data-theme]), [data-theme="system"]) .cr-chip--event.cr-chip--solid,
+  :root:is(:not([data-theme]), [data-theme="system"]) .cr-chip--review.cr-chip--solid,
+  :root:is(:not([data-theme]), [data-theme="system"]) .cr-chip--reply.cr-chip--solid,
+  :root:is(:not([data-theme]), [data-theme="system"]) .cr-chip--like.cr-chip--solid    { color: var(--cr-russian-violet); }
 }
 /* Manual dark-mode override (parallel to the @media block above) */
 :root[data-theme="dark"] .cr-chip--blog.cr-chip--solid,
@@ -490,7 +489,6 @@
 :root[data-theme="dark"] .cr-chip--repost.cr-chip--solid,
 :root[data-theme="dark"] .cr-chip--event.cr-chip--solid,
 :root[data-theme="dark"] .cr-chip--review.cr-chip--solid,
-:root[data-theme="dark"] .cr-chip--audio.cr-chip--solid,
 :root[data-theme="dark"] .cr-chip--reply.cr-chip--solid,
 :root[data-theme="dark"] .cr-chip--like.cr-chip--solid    { color: var(--cr-russian-violet); }
 
