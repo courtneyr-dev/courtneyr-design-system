@@ -142,3 +142,44 @@ test('rejects a conflicting full radius preset and an ambiguous variable with a 
     assert.match(result.output, /^FAIL typography\.body-md\.fontSize/m);
   }
 });
+
+test('rejects an invalid font list and a compound radius', (t) => {
+  const invalidFont = structuredClone(theme);
+  invalidFont.styles.elements.button.typography.fontFamily = 'Roboto Slab,';
+  const font = run(t, { theme: invalidFont });
+  assert.match(font.output, /^FAIL typography\.button\.fontFamily/m);
+
+  const invalidRadius = structuredClone(theme);
+  invalidRadius.styles.elements.button.border.radius = 'var(--zero, 0) var(--round)';
+  const radius = run(t, { theme: invalidRadius, css: css.replace('}', '--zero: 0; --round: 1rem; }') });
+  assert.match(radius.output, /^FAIL components\.button\.rounded/m);
+});
+
+test('accepts equivalent heading aliases, multiline fallback and unit sizes', (t) => {
+  const changed = structuredClone(theme);
+  changed.styles.elements.h1.typography.fontWeight = 'var(--black)';
+  changed.styles.elements.h2.typography.fontWeight = 'var(--bold)';
+  changed.styles.elements.button.border.radius = '0%';
+  changed.styles.typography.fontSize = 'var(--cr-text-base,\n  2rem)';
+  const result = run(t, { theme: changed, css: css.replace('1rem; }', '1.0rem; --black: 900; --bold: 800; }') });
+  assert.equal(result.status, 0, result.output);
+});
+
+test('checks WordPress preset variables before using their fallback', (t) => {
+  const changed = structuredClone(theme);
+  changed.settings.typography.fontSizes = [{ slug: 'medium', size: '1.5rem' }];
+  changed.styles.typography.fontSize = 'var(--wp--preset--font-size--medium, 1rem)';
+  assert.match(run(t, { theme: changed }).output, /^FAIL typography\.body-md\.fontSize/m);
+  changed.settings.typography.fontSizes[0].size = '1rem';
+  assert.equal(run(t, { theme: changed }).status, 0);
+});
+
+test('checks the additional heading, button and global CSS declarations', (t) => {
+  const changed = structuredClone(theme);
+  changed.styles.css = ':root { --cr-text-base: 1.5rem; }';
+  changed.styles.blocks = { 'core/button': { border: { radius: '1rem' } } };
+  const result = run(t, { theme: changed, css: css + ' h1 { font-weight: 400; } .wp-element-button { font-family: Barlow; }' });
+  for (const row of ['typography.h1.fontWeight', 'components.button.rounded', 'typography.button.fontFamily', 'typography.body-md.fontSize']) {
+    assert.ok(result.output.includes('FAIL ' + row), result.output);
+  }
+});
