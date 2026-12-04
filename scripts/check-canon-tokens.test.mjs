@@ -183,3 +183,26 @@ test('checks the additional heading, button and global CSS declarations', (t) =>
     assert.ok(result.output.includes('FAIL ' + row), result.output);
   }
 });
+
+test('blocks invalid fallback families and unknown units before exporting values', (t) => {
+  for (const stack of ['"Roboto Slab", inherit', '"Roboto Slab", 123']) {
+    const changed = structuredClone(theme);
+    changed.styles.elements.button.typography.fontFamily = stack;
+    const result = run(t, { theme: changed });
+    assert.equal(result.status, 1, result.output);
+    assert.match(result.output, /^FAIL typography\.button\.fontFamily/m);
+  }
+
+  const changed = structuredClone(theme);
+  changed.styles.elements.button.border.radius = '0bananas';
+  const result = run(t, { theme: changed });
+  assert.equal(result.status, 1, result.output);
+  assert.match(result.output, /^FAIL components\.button\.rounded/m);
+});
+
+test('accepts quoted commas and literal names that resemble CSS keywords', (t) => {
+  const changed = structuredClone(theme);
+  changed.styles.elements.button.typography.fontFamily = '"Roboto Slab", "Example, Inc.", "inherit", serif';
+  const result = run(t, { theme: changed });
+  assert.equal(result.status, 0, result.output);
+});
