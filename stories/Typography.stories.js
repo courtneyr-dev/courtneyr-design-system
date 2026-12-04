@@ -1,4 +1,4 @@
-import tokensCss from '../tokens/tokens.css?raw';
+import tokensCss from '../.pages-work/site-tokens.css?raw';
 import { typographyTokens } from './lib/foundations.js';
 import { escapeHtml } from './lib/html.js';
 
@@ -29,7 +29,7 @@ export const Tokens = {
     const groups = typographyTokens(tokensCss);
     return `
       <h1>Typography tokens</h1>
-      <p>Read from section 3 of <code>tokens/tokens.css</code>. Rock Salt (<code>--cr-font-display</code>) is for
+      <p>Shared typography values come from the pinned child theme. Rock Salt (<code>--cr-font-display</code>) is for
       the wordmark and short display lines only, never body copy, buttons, or metadata.</p>
       ${table('Families', groups.get('font').map((t) => row(t, `font-family: var(${t.name})`, SAMPLES[t.name] ?? t.name)))}
       ${table('Type scale', groups.get('text').map((t) => row(t, `font-size: var(${t.name}); font-family: var(--cr-font-body)`, 'Teach in public')))}

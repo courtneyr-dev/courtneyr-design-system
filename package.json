@@ -16,15 +16,22 @@
     "build:pages": "node scripts/build-pages.mjs",
     "test:pages": "npm run test:a11y && node scripts/check-pages.mjs",
     "pages": "npm run build:pages && npm run test:pages",
-    "test": "npm run check:version && npm run check:components && npm run build-storybook && npm run test:a11y && npm run test:palette"
+    "test": "npm run check:version && npm run check:components && npm run build-storybook && npm run test:a11y && npm run test:palette",
+    "check:canon": "node scripts/check-canon-tokens.mjs",
+    "prestorybook": "npm run export-site-theme",
+    "prebuild-storybook": "npm run export-site-theme",
+    "export-site-theme": "node scripts/export-site-theme.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.0",
     "@storybook/addon-a11y": "10.6.6",
     "@storybook/html-vite": "10.6.6",
+    "jsonc-parser": "3.3.1",
     "linkinator": "8.1.0",
     "playwright-core": "1.65.1",
+    "postcss": "8.5.33",
     "storybook": "10.6.6",
-    "vite": "8.3.8"
+    "vite": "8.3.8",
+    "yaml": "2.9.0"
   }
 }

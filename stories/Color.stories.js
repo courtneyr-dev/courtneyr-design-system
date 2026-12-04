@@ -1,4 +1,6 @@
-import tokensCss from '../tokens/tokens.css?raw';
+import checkedSite from '../.pages-work/checked-site-tokens.json';
+import siteTheme from '../.pages-work/theme-tokens-and-variations.json';
+import tokensCss from '../.pages-work/site-tokens.css?raw';
 import { colorTokens } from './lib/foundations.js';
 import { contrastAgainst } from './lib/contrast.js';
 import { escapeHtml, floor2 } from './lib/html.js';
@@ -11,6 +13,16 @@ export const Palette = {
   render: () => {
     const tokens = colorTokens(tokensCss);
     const sections = Map.groupBy(tokens, (t) => t.section);
+    const presets = siteTheme.tokens.settings.color.palette
+      .map(({ slug, name, color }) => [
+        '<li>',
+        '<span class="fd-swatch" style="background: ' + escapeHtml(checkedSite.values['colors.' + slug] ?? color) + '" aria-hidden="true"></span>',
+        '<span>' + escapeHtml(name) + '</span>',
+        '<code>' + escapeHtml(slug) + '</code>',
+        '<span>' + escapeHtml(color) + '</span>',
+        '</li>',
+      ].join(''))
+      .join('');
     const groups = [...sections]
       .map(
         ([title, list]) => `
@@ -32,10 +44,11 @@ export const Palette = {
       .join('');
     return `
       <h1>Color tokens</h1>
-      <p>Every color custom property in <code>tokens/tokens.css</code>, read from the file at build time.
-      The swatch paints <code>var(--name)</code>, so it shows the live light-mode value.
+      <p>The hub uses the checked site values for shared tokens. Swatches show the active preview colors.
       <span data-color-count="${tokens.length}">${tokens.length}</span> tokens.</p>
-      ${groups}`;
+      ${groups}
+      <h2>WordPress palette presets</h2>
+      <ul class="fd-swatches">${presets}</ul>`;
   },
 };
 
