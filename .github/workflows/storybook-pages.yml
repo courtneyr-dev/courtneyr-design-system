@@ -29,6 +29,9 @@ jobs:
         with:
           node-version: 24
 
+      - name: Install locked token parser dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
       - name: Check out the canonical child theme
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
