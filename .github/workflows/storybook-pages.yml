@@ -37,6 +37,9 @@ jobs:
           path: .pages-work/canon-theme
           persist-credentials: false
 
+      - name: Verify canonical token checker controls
+        run: node --test scripts/check-canon-tokens.test.mjs
+
       - name: Check canonical design tokens against the child theme
         run: |
           git -C .pages-work/canon-theme rev-parse HEAD
