@@ -14,6 +14,7 @@ const DIST = fileURLToPath(new URL('../dist', import.meta.url));
 const HOSTED = process.argv.includes('--hosted');
 const REVIEW_INCOMPLETE = process.argv.includes('--review-incomplete');
 const REVIEW_CONTRAST = process.argv.includes('--review-contrast');
+const REVIEW_CUTOUT = process.argv.includes('--review-cutout');
 const PUBLIC_URL = 'https://storybook.courtneyr.dev';
 const SCHEMES = ['light', 'dark'];
 
@@ -257,7 +258,91 @@ async function checkDeployment() {
   }
 }
 
-if ((REVIEW_INCOMPLETE || REVIEW_CONTRAST) && !HOSTED) throw new Error('Review modes require --hosted');
+async function checkCutoutPaint(context, base, stories) {
+  const selected = stories.filter(({ id }) =>
+    id === 'patterns-sections--field-notes' || id.startsWith('pages-kind-archive-read--'));
+  assert.equal(selected.length, 7, 'Expected Field Notes and six Read archive variants');
+  const page = await context.newPage();
+  for (const scheme of SCHEMES) {
+    await page.emulateMedia({ colorScheme: scheme });
+    for (const story of selected) {
+      await page.goto(`${base}iframe.html?id=${story.id}&viewMode=story`);
+      await page.waitForFunction(settled, story.id);
+      const { phase, errorDisplay } = await page.evaluate(outcome);
+      assert.ok(phase === 'finished' && !errorDisplay, `${story.id} must render`);
+      await page.evaluate(() => document.fonts.ready);
+      const tiles = await page.locator('.cr-cutout__tile').all();
+      assert.ok(tiles.length > 0, `${story.id} must render cutout tiles`);
+      for (const tile of tiles) {
+        await tile.scrollIntoViewIfNeeded();
+        const { clip, foreground, text, style } = await tile.evaluate((element) => {
+          const bounds = element.getBoundingClientRect();
+          const x = Math.max(0, Math.floor(bounds.left) - 12);
+          const y = Math.max(0, Math.floor(bounds.top) - 12);
+          const right = Math.min(innerWidth, Math.ceil(bounds.right) + 12);
+          const bottom = Math.min(innerHeight, Math.ceil(bounds.bottom) + 12);
+          return {
+            clip: { x, y, width: right - x, height: bottom - y },
+            foreground: getComputedStyle(element).color,
+            text: element.textContent,
+            style: element.getAttribute('style'),
+          };
+        });
+        const capture = () => page.screenshot({ clip, animations: 'disabled' });
+        const painted = await capture();
+        const background = await (async () => {
+          await tile.evaluate((element) => element.style.setProperty('color', 'transparent', 'important'));
+          try {
+            return await capture();
+          } finally {
+            await tile.evaluate((element, original) => {
+              if (original === null) element.removeAttribute('style');
+              else element.setAttribute('style', original);
+            }, style);
+          }
+        })();
+        const stable = painted.equals(await capture());
+        const proof = await page.evaluate(async ({ original, hidden, ink, width, height }) => {
+          const read = async (bytes) => {
+            const binary = Uint8Array.from(atob(bytes), (char) => char.charCodeAt(0));
+            const image = await createImageBitmap(new Blob([binary], { type: 'image/png' }));
+            const canvas = new OffscreenCanvas(image.width, image.height);
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(image, 0, 0);
+            return ctx.getImageData(0, 0, image.width, image.height).data;
+          };
+          const rgb = /^rgb\((\d+), (\d+), (\d+)\)$/.exec(ink);
+          if (!rgb) throw new Error(`Expected opaque RGB ink, observed ${ink}`);
+          const luma = (red, green, blue) => [red, green, blue].map((value) => value / 255)
+            .map((value) => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4)
+            .reduce((sum, value, index) => sum + value * [0.2126, 0.7152, 0.0722][index], 0);
+          const foreground = luma(...rgb.slice(1).map(Number));
+          const [shown, paper] = await Promise.all([read(original), read(hidden)]);
+          let glyphPixels = 0;
+          let touchesCrop = false;
+          let minimum = null;
+          for (let index = 0; index < shown.length; index += 4) {
+            if (shown[index] === paper[index] && shown[index + 1] === paper[index + 1] && shown[index + 2] === paper[index + 2]) continue;
+            glyphPixels += 1;
+            const pixel = index / 4;
+            const x = pixel % width;
+            const y = Math.floor(pixel / width);
+            if (x === 0 || y === 0 || x === width - 1 || y === height - 1) touchesCrop = true;
+            const background = luma(paper[index], paper[index + 1], paper[index + 2]);
+            const ratio = (Math.max(foreground, background) + 0.05) / (Math.min(foreground, background) + 0.05);
+            minimum = Math.min(minimum ?? ratio, ratio);
+          }
+          return { glyphPixels, touchesCrop, minimum };
+        }, { original: painted.toString('base64'), hidden: background.toString('base64'), ink: foreground, width: clip.width, height: clip.height });
+        console.log(`cutout-paint ${JSON.stringify({ story: story.id, scheme, text, foreground, stable, ...proof })}`);
+        if (!stable || !proof.glyphPixels || proof.touchesCrop || proof.minimum < 4.5) fail(`${story.id} ${scheme}: cutout ${JSON.stringify(text)} needs review`);
+      }
+    }
+  }
+  await page.close();
+}
+
+if ((REVIEW_INCOMPLETE || REVIEW_CONTRAST || REVIEW_CUTOUT) && !HOSTED) throw new Error('Review modes require --hosted');
 if (HOSTED) await checkDeployment();
 const { server, url } = HOSTED ? { url: PUBLIC_URL } : await serve(DIST, '/courtneyr-design-system');
 const browser = await chromium.launch({ channel: 'chrome' });
@@ -268,7 +353,11 @@ try {
   const refs = await page.evaluate(() => window.REFS ?? {});
   await page.close();
 
-  if (REVIEW_CONTRAST) {
+  if (REVIEW_CUTOUT) {
+    assert.ok(refs.site, 'Missing served child catalog');
+    const base = new URL(`${refs.site.url}/`, `${url}/`).href;
+    await checkCutoutPaint(context, base, await storiesIn(base));
+  } else if (REVIEW_CONTRAST) {
     assert.deepEqual(Object.keys(refs).sort(), composed.filter(({ planned }) => !planned).map(({ id }) => id).sort());
     await checkAxe(context, 'hub', `${url}/`, await storiesIn(`${url}/`));
     for (const [id, ref] of Object.entries(refs)) {

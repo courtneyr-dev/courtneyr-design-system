@@ -136,5 +136,5 @@ jobs:
           tar -xf "$RUNNER_TEMP/reviewed-pages/artifact.tar" -C dist
       - name: Install locked browser test dependencies
         run: npm ci --ignore-scripts --no-audit --no-fund
-      - name: Collect unresolved contrast evidence from the public catalogs
-        run: node scripts/check-pages.mjs --hosted --review-contrast
+      - name: Measure glyph paint on the Field Notes and Read cutout headings
+        run: node scripts/check-pages.mjs --hosted --review-cutout
