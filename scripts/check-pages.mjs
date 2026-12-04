@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { AxeBuilder } from '@axe-core/playwright';
@@ -266,6 +267,7 @@ async function checkCutoutPaint(context, base, stories) {
   ];
   const available = new Set(stories.map(({ id }) => id));
   for (const id of selected) assert.ok(available.has(id), `Missing served story ${id}`);
+  const evidence = process.env.CUTOUT_PAINT_EVIDENCE_DIR;
   const page = await context.newPage();
   for (const scheme of SCHEMES) {
     await page.emulateMedia({ colorScheme: scheme });
@@ -277,7 +279,7 @@ async function checkCutoutPaint(context, base, stories) {
       await page.evaluate(() => document.fonts.ready);
       const tiles = await page.locator('.cr-cutout__tile').all();
       assert.ok(tiles.length > 0, `${id} must render cutout tiles`);
-      for (const tile of tiles) {
+      for (const [index, tile] of tiles.entries()) {
         await tile.scrollIntoViewIfNeeded();
         const { clip, foreground, text, style } = await tile.evaluate((element) => {
           const bounds = element.getBoundingClientRect();
@@ -292,29 +294,39 @@ async function checkCutoutPaint(context, base, stories) {
             style: element.getAttribute('style'),
           };
         });
-        const capture = async () => {
-          await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+        const frames = {};
+        const capture = async (name) => {
+          frames[name] = await tile.evaluate(async (element) => {
+            await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+            return {
+              tile: element.getBoundingClientRect().toJSON(),
+              scroll: [scrollX, scrollY],
+              viewport: [innerWidth, innerHeight, devicePixelRatio],
+              fill: getComputedStyle(element).webkitTextFillColor,
+            };
+          });
           return page.screenshot({ clip, animations: 'disabled', caret: 'hide', scale: 'css' });
         };
-        const fill = async (color) => {
+        const fill = async (name, color) => {
           await tile.evaluate((element, value) => element.style.setProperty('-webkit-text-fill-color', value, 'important'), color);
-          return capture();
+          return capture(name);
         };
-        const original = await capture();
+        const original = await capture('original');
         let hidden, white, black, hiddenAgain;
         try {
-          hidden = await fill('transparent');
-          white = await fill('white');
-          black = await fill('black');
-          hiddenAgain = await fill('transparent');
+          hidden = await fill('hidden', 'transparent');
+          white = await fill('white', 'white');
+          black = await fill('black', 'black');
+          hiddenAgain = await fill('hidden-again', 'transparent');
         } finally {
           await tile.evaluate((element, previous) => {
             if (previous === null) element.removeAttribute('style');
             else element.setAttribute('style', previous);
           }, style);
         }
-        const restored = await capture();
-        const proof = await page.evaluate(async ({ images, ink, width, height }) => {
+        const restored = await capture('restored');
+        const images = { original, hidden, white, black, 'hidden-again': hiddenAgain, restored };
+        const { mask, ...proof } = await page.evaluate(async ({ images, ink, width, height, saveMask }) => {
           const read = async (bytes) => {
             const binary = Uint8Array.from(atob(bytes), (char) => char.charCodeAt(0));
             const image = await createImageBitmap(new Blob([binary], { type: 'image/png' }));
@@ -337,9 +349,17 @@ async function checkCutoutPaint(context, base, stories) {
           let changedOutsideGlyph = 0;
           let touchesCrop = false;
           let minimum = null;
+          const maskCanvas = saveMask ? new OffscreenCanvas(width, height) : null;
+          const maskContext = maskCanvas?.getContext('2d');
+          const maskPixels = maskContext?.createImageData(width, height);
           for (let index = 0; index < shown.length; index += 4) {
             const unstable = differs(shown, after, index) || differs(paper, paperAgain, index);
-            if (!differs(light, dark, index)) {
+            const glyph = differs(light, dark, index);
+            if (maskPixels && (glyph || unstable)) {
+              const color = glyph ? (unstable ? [255, 80, 80] : [255, 255, 255]) : [80, 180, 255];
+              maskPixels.data.set([...color, 255], index);
+            }
+            if (!glyph) {
               if (unstable) changedOutsideGlyph += 1;
               continue;
             }
@@ -353,14 +373,31 @@ async function checkCutoutPaint(context, base, stories) {
             const ratio = (Math.max(foreground, background) + 0.05) / (Math.min(foreground, background) + 0.05);
             minimum = Math.min(minimum ?? ratio, ratio);
           }
-          return { glyphPixels, changedUnderGlyph, changedOutsideGlyph, touchesCrop, minimum };
+          let mask = null;
+          if (maskContext) {
+            maskContext.putImageData(maskPixels, 0, 0);
+            const bytes = new Uint8Array(await (await maskCanvas.convertToBlob()).arrayBuffer());
+            mask = btoa(bytes.reduce((binary, byte) => binary + String.fromCharCode(byte), ''));
+          }
+          return { glyphPixels, changedUnderGlyph, changedOutsideGlyph, touchesCrop, minimum, mask };
         }, {
-          images: [original, hidden, white, black, hiddenAgain, restored].map((image) => image.toString('base64')),
+          images: Object.values(images).map((image) => image.toString('base64')),
           ink: foreground,
           width: clip.width,
           height: clip.height,
+          saveMask: Boolean(evidence),
         });
-        console.log(`cutout-paint ${JSON.stringify({ story: id, scheme, text, foreground, ...proof })}`);
+        const result = { story: id, scheme, text, foreground, ...proof };
+        if (evidence) {
+          const folder = join(evidence, id, scheme, String(index).padStart(2, '0'));
+          await mkdir(folder, { recursive: true });
+          await Promise.all([
+            ...Object.entries(images).map(([name, png]) => writeFile(join(folder, `${name}.png`), png)),
+            writeFile(join(folder, 'mask.png'), Buffer.from(mask, 'base64')),
+            writeFile(join(folder, 'measurement.json'), JSON.stringify({ ...result, clip, frames }, null, 2) + '\n'),
+          ]);
+        }
+        console.log(`cutout-paint ${JSON.stringify(result)}`);
         if (proof.changedUnderGlyph || !proof.glyphPixels || proof.touchesCrop || proof.minimum < 4.5) fail(`${id} ${scheme}: cutout ${JSON.stringify(text)} needs review`);
       }
     }
