@@ -27,7 +27,7 @@ const hex = (rgb) => '#' + rgb.slice(4, -1)
   .join('');
 
 async function checkSolidChips(page) {
-  const css = ['../tokens/tokens.css', '../components/components.css']
+  const css = ['../.pages-work/site-tokens.css', '../components/components.css']
     .map((path) => readFileSync(new URL(path, import.meta.url), 'utf8')).join('\n');
   const roles = ['blog', 'link', 'quote', 'video', 'audio'];
   const modes = [

@@ -1,4 +1,4 @@
-import '../tokens/tokens.css';
+import '../.pages-work/site-tokens.css';
 import '../components/components.css';
 import '../stories/foundations.css';
 import { WCAG_TAGS } from './a11y-rules.js';

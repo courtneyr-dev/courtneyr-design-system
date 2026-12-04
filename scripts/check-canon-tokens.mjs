@@ -1,12 +1,12 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { visit } from 'jsonc-parser';
 import postcss from 'postcss';
 import { parse as parseYaml } from 'yaml';
 
-const [themeDir, designFile = new URL('../DESIGN.md', import.meta.url)] = process.argv.slice(2);
+const [themeDir, designFile = new URL('../DESIGN.md', import.meta.url), valuesFile] = process.argv.slice(2);
 if (!themeDir) {
-  console.error('Usage: npm run check:canon -- <child-theme-directory> [DESIGN.md]');
+  console.error('Usage: npm run check:canon -- <child-theme-directory> [DESIGN.md] [values.json]');
   process.exit(2);
 }
 
@@ -100,4 +100,9 @@ for (const [path, actual, ...also] of rows) {
     && [actual, ...also].every((value) => ['string', 'number'].includes(typeof value) && comparable(expected) === comparable(value));
   console.log(`${passed ? 'PASS' : 'FAIL'} ${path}: DESIGN.md ${expected ?? '(missing)'}, child theme ${[actual, ...also].map((value) => value ?? '(missing or ambiguous)').join(' / ')}`);
   if (!passed) process.exitCode = 1;
+}
+
+if (valuesFile && !process.exitCode) {
+  const values = Object.fromEntries(rows.map(([path, actual]) => [path, actual]));
+  writeFileSync(valuesFile, JSON.stringify({ values, fontStack }, null, 2) + '\n');
 }

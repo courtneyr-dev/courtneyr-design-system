@@ -1,29 +1,9 @@
-import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, rmSync } from 'node:fs';
-import { join, relative } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { cpSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
 import { composed } from '../.storybook/composed.js';
+import { ROOT, WORK, checkout, run } from './lib/pages-checkout.mjs';
 
-const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const DIST = join(ROOT, 'dist');
-const WORK = join(ROOT, '.pages-work');
-
-function run(cmd, args, cwd) {
-  console.log(`$ ${[cmd, ...args].join(' ')}    (in ${relative(ROOT, cwd) || '.'})`);
-  execFileSync(cmd, args, { cwd, stdio: 'inherit' });
-}
-
-function checkout({ repo, sha }, into) {
-  const head = existsSync(join(into, '.git'))
-    ? execFileSync('git', ['rev-parse', 'HEAD'], { cwd: into, encoding: 'utf8' }).trim()
-    : null;
-  if (head === sha) return;
-  rmSync(into, { recursive: true, force: true });
-  mkdirSync(into, { recursive: true });
-  run('git', ['init', '--quiet'], into);
-  run('git', ['fetch', '--quiet', '--depth', '1', `https://github.com/${repo}.git`, sha], into);
-  run('git', ['checkout', '--quiet', 'FETCH_HEAD'], into);
-}
 
 rmSync(DIST, { recursive: true, force: true });
 run('npm', ['run', 'build-storybook'], ROOT);

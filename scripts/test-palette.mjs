@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { withStorybook } from './lib/static-storybook.mjs';
 
-const tokensCss = readFileSync(new URL('../tokens/tokens.css', import.meta.url), 'utf8');
+const tokensCss = readFileSync(new URL('../.pages-work/site-tokens.css', import.meta.url), 'utf8');
 const PALETTE_STORY = 'foundations-color--palette';
 const REQUIRED = { name: '--cr-light-gray', rgb: 'rgb(235, 235, 235)' };
 
