@@ -125,10 +125,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          PAGES_RUN: '47317746978'
-          PAGES_COMMIT: b6103e971f2c204b42b067bb5f818b971e103cd1
+          PAGES_RUN: '47422276348'
+          PAGES_COMMIT: a37a38aeac39bd82a099bf245876c18265c6a474
         run: |
-          timeout 15m gh run watch "$PAGES_RUN" --interval 30 --exit-status
           gh run view "$PAGES_RUN" --json headSha,conclusion,jobs | jq -e --arg sha "$PAGES_COMMIT" '
             .headSha == $sha and .conclusion == "success" and
             any(.jobs[]; .name == "Deploy to GitHub Pages" and .conclusion == "success")'

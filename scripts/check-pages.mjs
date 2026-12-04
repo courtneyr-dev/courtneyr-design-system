@@ -189,7 +189,9 @@ async function checkDeployment() {
 
   const roots = ['', ...composed.filter(({ build }) => build).map(({ path }) => path.slice(1))];
   for (const root of roots) {
-    for (const file of ['index.json', 'index.html', 'iframe.html']) {
+    const files = ['index.json', 'index.html', 'iframe.html'];
+    if (root === '') files.push('sb-addons/storybook-2/manager-bundle.js');
+    for (const file of files) {
       const target = `${PUBLIC_URL}/${root}${file}`;
       const response = await fetch(target, { redirect: 'error' });
       assert.ok(response.ok, `${target} returned ${response.status}`);
