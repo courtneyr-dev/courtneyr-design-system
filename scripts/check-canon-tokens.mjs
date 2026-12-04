@@ -97,15 +97,22 @@ function comparable(value) {
   const dimension = literal.match(/^([+-]?(?:\d+(?:\.\d+)?|\.\d+))([a-z]+|%)?$/i);
   if (!dimension) return literal;
   const number = Number(dimension[1]);
-  return Number.isFinite(number) ? number === 0 ? '0' : String(number) + (dimension[2]?.toLowerCase() ?? '') : literal;
+  if (!Number.isFinite(number)) return literal;
+  const unit = dimension[2]?.toLowerCase() ?? '';
+  const zeroLength = /^(?:%|px|cm|mm|q|in|pc|pt|em|rem|ex|rex|ch|rch|cap|rcap|ic|ric|lh|rlh|(?:[sld]?v)(?:w|h|i|b|min|max)|cq(?:w|h|i|b|min|max))?$/;
+  return number === 0 && zeroLength.test(unit) ? '0' : String(number) + unit;
 }
 
 function fontFamily(value) {
   const stack = cssValue(value);
   if (typeof stack !== 'string') return stack;
-  const family = /"(?:\\.|[^"\\])+"|'(?:\\.|[^'\\])+'|[\w-]+(?:\s+[\w-]+)*/.source;
+  const name = /-?[_a-zA-Z\u0080-\uffff][\w\u0080-\uffff-]*/.source;
+  const quoted = /"(?:\\.|[^"\\])+"|'(?:\\.|[^'\\])+'/.source;
+  const family = quoted + '|' + name + '(?:\\s+' + name + ')*';
   if (!new RegExp('^(?:' + family + ')(?:\\s*,\\s*(?:' + family + '))*$').test(stack)) return null;
-  return stack.match(new RegExp('^(?:' + family + ')'))[0].replace(/^["']|["']$/g, '').replace(/\s+/g, ' ');
+  const families = stack.match(new RegExp(family, 'g'));
+  if (families.some((item) => /^(?:inherit|initial|unset|revert|revert-layer|default)$/i.test(item))) return null;
+  return families[0].replace(/^["']|["']$/g, '').replace(/\s+/g, ' ');
 }
 
 function ruleValues(property, selectors) {
@@ -162,5 +169,6 @@ for (const [path, actual, ...also] of rows) {
 
 if (valuesFile && !process.exitCode) {
   const values = Object.fromEntries(rows.map(([path, actual]) => [path, actual]));
+  values['components.button.rounded'] = comparable(values['components.button.rounded']);
   writeFileSync(valuesFile, JSON.stringify({ values, fontStack }, null, 2) + '\n');
 }

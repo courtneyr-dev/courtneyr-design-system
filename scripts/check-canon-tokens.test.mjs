@@ -3,6 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { registerHooks } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 
@@ -182,4 +183,51 @@ test('checks the additional heading, button and global CSS declarations', (t) =>
   for (const row of ['typography.h1.fontWeight', 'components.button.rounded', 'typography.button.fontFamily', 'typography.body-md.fontSize']) {
     assert.ok(result.output.includes('FAIL ' + row), result.output);
   }
+});
+
+test('blocks invalid fallback families and unknown units before exporting values', (t) => {
+  for (const stack of ['"Roboto Slab", inherit', '"Roboto Slab", 123']) {
+    const changed = structuredClone(theme);
+    changed.styles.elements.button.typography.fontFamily = stack;
+    const result = run(t, { theme: changed });
+    assert.equal(result.status, 1, result.output);
+    assert.match(result.output, /^FAIL typography\.button\.fontFamily/m);
+  }
+
+  const changed = structuredClone(theme);
+  changed.styles.elements.button.border.radius = '0bananas';
+  const result = run(t, { theme: changed });
+  assert.equal(result.status, 1, result.output);
+  assert.match(result.output, /^FAIL components\.button\.rounded/m);
+});
+
+test('accepts quoted commas and literal names that resemble CSS keywords', (t) => {
+  const changed = structuredClone(theme);
+  changed.styles.elements.button.typography.fontFamily = '"Roboto Slab", "Example, Inc.", "inherit", serif';
+  const result = run(t, { theme: changed });
+  assert.equal(result.status, 0, result.output);
+});
+
+
+test('renders a canonical color alias with its checked preview color', async (t) => {
+  const alias = 'var(--review-secondary)';
+  const palette = [{ slug: 'secondary', name: 'Secondary', color: alias }];
+  const fixtures = new Map([
+    ['../.pages-work/theme-tokens-and-variations.json', { tokens: { settings: { color: { palette } } } }],
+    ['../.pages-work/checked-site-tokens.json', { values: { 'colors.secondary': '#126782' } }],
+    ['../.pages-work/site-tokens.css?raw', ':root { --cr-cerulean: #126782; }'],
+  ]);
+  const hook = registerHooks({
+    resolve(specifier, context, nextResolve) {
+      if (context.parentURL?.endsWith('/stories/Color.stories.js') && fixtures.has(specifier)) {
+        return { url: 'data:text/javascript,' + encodeURIComponent('export default ' + JSON.stringify(fixtures.get(specifier))), shortCircuit: true };
+      }
+      return nextResolve(specifier, context);
+    },
+  });
+  t.after(() => hook.deregister());
+  const { Palette } = await import('../stories/Color.stories.js');
+  const markup = Palette.render();
+  assert.match(markup, /style="background: #126782"[^>]*><\/span><span>Secondary<\/span>/);
+  assert.ok(markup.includes(alias));
 });
