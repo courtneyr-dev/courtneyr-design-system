@@ -177,10 +177,11 @@ The host composes the courtneyr.dev site Storybook, Post Formats for Block Theme
 
 ## Publish to GitHub Pages
 
-`.github/workflows/storybook-pages.yml` runs on every push to `main`, on every pull request into `main`, and on a manual run. It has two jobs:
+`.github/workflows/storybook-pages.yml` runs on every push to `main`, on every pull request into `main`, and on a manual run. It has three jobs:
 
-1. **Build and check** (`contents: read`). It runs `npm run build:pages`, then `npm run test:pages`, and uploads `dist/` as the Pages artifact.
-2. **Deploy to GitHub Pages** (`pages: write`, `id-token: write`, environment `github-pages`). It runs only for a push or a manual run on `main`, never for a pull request, and publishes the artifact. Until Pages is on, this job fails with "Ensure GitHub Pages has been enabled" and publishes nothing.
+1. **Canonical token drift** (`contents: read`). It runs the checker controls and compares the eight canon values in `DESIGN.md` with the child theme’s logged `main` revision.
+2. **Build and check** (`contents: read`). It runs `npm run build:pages`, then `npm run test:pages`, and uploads `dist/` as the Pages artifact.
+3. **Deploy to GitHub Pages** (`pages: write`, `id-token: write`, environment `github-pages`). It runs only for a push or a manual run on `main`, never for a pull request, and publishes the artifact. Until Pages is on, this job fails with "Ensure GitHub Pages has been enabled" and publishes nothing.
 
 ### What the build puts in dist/
 

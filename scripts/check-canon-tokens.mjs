@@ -36,45 +36,68 @@ function rootToken(name) {
     declarations.push(declaration);
   });
   const [declaration] = declarations;
+  if (!declaration) return undefined;
   if (declarations.length !== 1 || declaration.parent.type !== 'rule'
       || declaration.parent.selector !== ':root' || declaration.parent.parent.type !== 'root') {
-    return undefined;
+    return null;
   }
   return declaration.value;
 }
 
-function cssValue(value) {
-  const name = typeof value === 'string' && value.match(/^var\((--[\w-]+)\)$/)?.[1];
-  return name ? rootToken(name) : value;
-}
+const presetTypes = {
+  'font-family': [theme.settings?.typography?.fontFamilies, 'fontFamily'],
+  'font-size': [theme.settings?.typography?.fontSizes, 'size'],
+};
 
 function preset(entries, slug, property) {
-  const matches = entries?.filter((entry) => entry.slug === slug);
-  return matches?.length === 1 ? matches[0][property] : undefined;
+  const matches = Array.isArray(entries) ? entries.filter((entry) => entry?.slug === slug) : [];
+  return matches.length === 1 ? matches[0][property] : null;
+}
+
+function cssValue(value, seen = new Set()) {
+  if (typeof value !== 'string') return value;
+  const literal = value.trim();
+  const variable = literal.match(/^var\(\s*(--[\w-]+)\s*(?:,\s*(.+))?\)$/);
+  const reference = literal.match(/^var:preset\|([\w-]+)\|([\w-]+)$/);
+  if (!variable && !reference) return literal;
+  const key = variable ? variable[1] : literal;
+  if (seen.has(key)) return null;
+  seen.add(key);
+  if (variable) {
+    const [, name, fallback] = variable;
+    const declared = rootToken(name);
+    return cssValue(declared === undefined ? fallback : declared, seen);
+  }
+  const [, type, slug] = reference;
+  const source = presetTypes[type];
+  return source ? cssValue(preset(source[0], slug, source[1]), seen) : null;
+}
+
+function comparable(value) {
+  const literal = String(value);
+  if (/^#[\da-f]+$/i.test(literal)) return literal.toLowerCase();
+  if (/^-?(?:0+(?:\.0*)?|\.0+)(?:px|em|rem|vw|vh|vmin|vmax|in|cm|mm|pt|pc|ch|ex)$/i.test(literal)) return '0';
+  return literal;
 }
 
 const elements = theme.styles?.elements;
-const buttonFont = elements?.button?.typography?.fontFamily;
-const buttonSlug = buttonFont?.match(/^var:preset\|font-family\|([\w-]+)$/)?.[1];
-const fontStack = buttonSlug
-  ? preset(theme.settings?.typography?.fontFamilies, buttonSlug, 'fontFamily')
-  : buttonFont;
+const fontStack = cssValue(elements?.button?.typography?.fontFamily);
 
 const rows = [
   ['colors.secondary', preset(theme.settings?.color?.palette, 'secondary', 'color')],
   ['colors.tertiary', preset(theme.settings?.color?.palette, 'tertiary', 'color')],
   ['typography.h1.fontWeight', elements?.h1?.typography?.fontWeight],
   ['typography.h2.fontWeight', elements?.h2?.typography?.fontWeight],
-  ['typography.button.fontFamily', fontStack?.split(',')[0].trim().replace(/^["']|["']$/g, '')],
+  ['typography.button.fontFamily', typeof fontStack === 'string' ? fontStack.split(',')[0].trim().replace(/^["']|["']$/g, '') : fontStack],
   ['components.button.rounded', cssValue(elements?.button?.border?.radius)],
-  ['rounded.full', rootToken('--cr-radius-full')],
+  ['rounded.full', cssValue('var(--cr-radius-full)'), cssValue(preset(theme.settings?.border?.radiusSizes, 'full', 'size'))],
   ['typography.body-md.fontSize', cssValue(theme.styles?.typography?.fontSize)],
 ];
 
-for (const [path, actual] of rows) {
+for (const [path, actual, ...also] of rows) {
   const expected = path.split('.').reduce((node, key) => node?.[key], canon);
   const passed = ['string', 'number'].includes(typeof expected)
-    && ['string', 'number'].includes(typeof actual) && String(expected) === String(actual);
-  console.log(`${passed ? 'PASS' : 'FAIL'} ${path}: DESIGN.md ${expected ?? '(missing)'}, child theme ${actual ?? '(missing or ambiguous)'}`);
+    && [actual, ...also].every((value) => ['string', 'number'].includes(typeof value) && comparable(expected) === comparable(value));
+  console.log(`${passed ? 'PASS' : 'FAIL'} ${path}: DESIGN.md ${expected ?? '(missing)'}, child theme ${[actual, ...also].map((value) => value ?? '(missing or ambiguous)').join(' / ')}`);
   if (!passed) process.exitCode = 1;
 }
