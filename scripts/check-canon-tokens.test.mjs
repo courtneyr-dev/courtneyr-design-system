@@ -31,6 +31,7 @@ const theme = {
   settings: {
     color: { palette: [{ slug: 'secondary', color: '#126782' }, { slug: 'tertiary', color: '#fb8500' }] },
     typography: { fontFamilies: [{ slug: 'accent', fontFamily: '"Roboto Slab", serif' }] },
+    border: { radiusSizes: [{ slug: 'full', size: '9999px' }] },
   },
   styles: {
     elements: {
@@ -107,4 +108,37 @@ test('names a missing button font and reports the other seven rows', (t) => {
   assert.equal(result.status, 1, result.output);
   assert.match(result.output, /^FAIL typography\.button\.fontFamily/m);
   assert.equal(result.output.match(/^PASS /gm)?.length, 7);
+});
+
+test('resolves canonical CSS references, presets and equivalent literals', (t) => {
+  const chained = structuredClone(theme);
+  chained.settings.color.palette[1].color = '#FB8500';
+  chained.styles.elements.button.border.radius = '0px';
+  chained.styles.typography.fontSize = 'var(--cr-text-base, 2rem)';
+  let result = run(t, { theme: chained, css: css.replace('--cr-text-base: 1rem', '--cr-body-size: 1rem; --cr-text-base: var(--cr-body-size)') });
+  assert.equal(result.status, 0, result.output);
+
+  chained.styles.typography.fontSize = 'var:preset|font-size|small';
+  chained.settings.typography.fontSizes = [{ slug: 'small', size: 'var(--absent-token, 1rem)' }];
+  result = run(t, { theme: chained });
+  assert.equal(result.status, 0, result.output);
+});
+
+test('rejects a conflicting full radius preset and an ambiguous variable with a fallback', (t) => {
+  const badRadius = structuredClone(theme);
+  badRadius.settings.border.radiusSizes[0].size = '24px';
+  let result = run(t, { theme: badRadius });
+  assert.equal(result.status, 1, result.output);
+  assert.match(result.output, /^FAIL rounded\.full/m);
+
+  const fallback = structuredClone(theme);
+  fallback.styles.typography.fontSize = 'var(--cr-text-base, 1rem)';
+  for (const changed of [
+    css + '\n:root { --cr-text-base: 1.25rem; }',
+    css.replace('--cr-text-base: 1rem', '--cr-text-base: var(--loop); --loop: var(--cr-text-base)'),
+  ]) {
+    result = run(t, { theme: fallback, css: changed });
+    assert.equal(result.status, 1, result.output);
+    assert.match(result.output, /^FAIL typography\.body-md\.fontSize/m);
+  }
 });
