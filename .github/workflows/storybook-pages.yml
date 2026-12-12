@@ -118,6 +118,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: a37a38aeac39bd82a099bf245876c18265c6a474
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -136,18 +137,19 @@ jobs:
             jq -e --arg sha "$PAGES_COMMIT" '.[0].sha == $sha and .[0].id == 8297151615'
           gh api "repos/$GH_REPO/deployments/8297151615/statuses" |
             jq -e '.[0].state == "success"'
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: a37a38aeac39bd82a099bf245876c18265c6a474
-          path: published-source
-          persist-credentials: false
-      - name: Rebuild the deployed commit for byte comparison
-        working-directory: published-source
+      - name: Rebuild at the original Pages workspace path
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
           npm run build:pages
-          mv dist ../dist
-      - name: Install locked browser test dependencies
-        run: npm ci --ignore-scripts --no-audit --no-fund
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          path: diagnostic
+          persist-credentials: false
+      - name: Load the diagnostic checks after the build
+        run: |
+          cp diagnostic/scripts/check-pages.mjs scripts/
+          cp diagnostic/scripts/lib/composed-a11y.mjs scripts/lib/
+          grep -oE 'assets/iframe-[A-Za-z0-9_-]+.js' dist/site/iframe.html
       - name: Check public renders, accessibility, keyboard navigation and links
         run: node scripts/check-pages.mjs --hosted
