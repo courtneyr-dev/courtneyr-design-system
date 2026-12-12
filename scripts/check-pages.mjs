@@ -196,8 +196,11 @@ async function checkDeployment() {
       const response = await fetch(target, { redirect: 'error' });
       assert.ok(response.ok, `${target} returned ${response.status}`);
       const deployed = Buffer.from(await response.arrayBuffer());
-      assert.ok(deployed.equals(readFileSync(join(DIST, root, file))), `${target} differs from the final deployment artifact`);
-      console.log(`pass  ${target} matches the final deployment artifact (${deployed.length} bytes)`);
+      if (!deployed.equals(readFileSync(join(DIST, root, file)))) {
+        fail(`${target} differs from the pinned rebuild`);
+        continue;
+      }
+      console.log(`pass  ${target} matches the pinned rebuild (${deployed.length} bytes)`);
     }
   }
 }

@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   canon:
-    if: github.ref != 'refs/heads/test/hosted-storybook-verification'
+    if: github.ref != 'refs/heads/test/hosted-catalogs-dec12'
     name: Canonical token drift
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -108,11 +108,12 @@ jobs:
 
   hosted:
     name: Verify the published Storybook catalogs
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/test/hosted-storybook-outpost-signout'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/test/hosted-catalogs-dec12'
     runs-on: ubuntu-latest
     timeout-minutes: 55
     permissions:
       actions: read
+      deployments: read
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -121,7 +122,7 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
-      - name: Verify the final main deployment and download its artifact
+      - name: Verify the published commit and latest Pages deployment
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -131,9 +132,21 @@ jobs:
           gh run view "$PAGES_RUN" --json headSha,conclusion,jobs | jq -e --arg sha "$PAGES_COMMIT" '
             .headSha == $sha and .conclusion == "success" and
             any(.jobs[]; .name == "Deploy to GitHub Pages" and .conclusion == "success")'
-          gh run download "$PAGES_RUN" --name github-pages --dir "$RUNNER_TEMP/reviewed-pages"
-          mkdir dist
-          tar -xf "$RUNNER_TEMP/reviewed-pages/artifact.tar" -C dist
+          gh api "repos/$GH_REPO/deployments?environment=github-pages&per_page=1" |
+            jq -e --arg sha "$PAGES_COMMIT" '.[0].sha == $sha and .[0].id == 8297151615'
+          gh api "repos/$GH_REPO/deployments/8297151615/statuses" |
+            jq -e '.[0].state == "success"'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: a37a38aeac39bd82a099bf245876c18265c6a474
+          path: published-source
+          persist-credentials: false
+      - name: Rebuild the deployed commit for byte comparison
+        working-directory: published-source
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run build:pages
+          mv dist ../dist
       - name: Install locked browser test dependencies
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Check public renders, accessibility, keyboard navigation and links
