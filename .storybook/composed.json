@@ -5,7 +5,7 @@
     "path": "/site/",
     "build": {
       "repo": "courtneyr-dev/courtneyr-child",
-      "sha": "c6046e1e7ba5f19a1c821d425918cb6d3e07913b",
+      "sha": "e3d4a2e697c2d6578c8476bf4ab85b2ec5f5390b",
       "dir": "storybook"
     }
   },
