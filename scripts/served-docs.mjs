@@ -3,6 +3,8 @@ import { AxeBuilder } from '@axe-core/playwright';
 import { WCAG_TAGS } from '../.storybook/a11y-rules.js';
 
 const paths = [
+  'post-kinds-for-indieweb/settings/',
+  'post-kinds-for-indieweb/works-together/',
   'post-kinds-for-indieweb/games-collector/',
   'outpost/games/',
   'post-formats-for-block-themes/works-together/',
@@ -58,8 +60,19 @@ try {
           for (const link of links) {
             if (link.startsWith(base + path.split('/')[0] + '/')) urls.add(link.split('#')[0]);
           }
+          if (path === 'post-kinds-for-indieweb/settings/' || path === 'post-formats-for-block-themes/works-together/') {
+            const paragraph = await page.locator('main p').filter({ hasText: 'check the kind after the first save' }).innerText();
+            if (!paragraph.includes('keeps Photo') || !paragraph.includes('none')) fail([label, paragraph]);
+            console.log('First save', label, paragraph);
+          }
           const axe = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
           for (const rule of axe.violations) fail([label, rule.id, rule.nodes.length, rule.nodes[0].target, rule.helpUrl]);
+          for (const rule of axe.incomplete) {
+            for (const node of rule.nodes) {
+              const checks = [...node.any, ...node.all, ...node.none].map(({ id, data, message }) => ({ id, data, message }));
+              console.log('Review', label, JSON.stringify({ id: rule.id, target: node.target, checks }));
+            }
+          }
           console.log(label, 'axe', axe.violations.length, 'incomplete', axe.incomplete.map(r => r.id));
         } catch (err) { fail([label, err.message]); }
         finally { await context.close(); }
